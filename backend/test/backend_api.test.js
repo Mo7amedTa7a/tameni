@@ -1,0 +1,402 @@
+const { after, before, describe, it } = require('node:test');
+const assert = require('node:assert/strict');
+const mongoose = require('mongoose');
+const request = require('supertest');
+
+const { connectDatabase, disconnectDatabase } = require('../src/config/db');
+const { createApp } = require('../src/app');
+const CaregiverAlert = require('../src/models/CaregiverAlert');
+const PairingToken = require('../src/models/PairingToken');
+const { runWatchdogSweep } = require('../src/services/serverWatchdog');
+
+const TEST_MONGO_URI = 'mongodb://127.0.0.1:27017/tameni_integration_test';
+
+describe('Tameni Express + MongoDB Security & Sync API', () => {
+  let app;
+
+  before(async () => {
+    process.env.JWT_SECRET = 'tameni-integration-test-secret-32chars';
+    process.env.REQUIRE_HTTPS = 'false';
+    await connectDatabase(TEST_MONGO_URI);
+    await mongoose.connection.dropDatabase();
+    app = createApp();
+  });
+
+  after(async () => {
+    await mongoose.connection.dropDatabase();
+    await disconnectDatabase();
+  });
+
+  it('enforces HTTPS when REQUIRE_HTTPS=true and allows X-Forwarded-Proto: https', async () => {
+    process.env.REQUIRE_HTTPS = 'true';
+    try {
+      const blocked = await request(app).get('/api/v1/health');
+      assert.equal(blocked.status, 403);
+      assert.equal(blocked.body.error, 'HTTPS_REQUIRED');
+
+      const allowed = await request(app)
+        .get('/api/v1/health')
+        .set('X-Forwarded-Proto', 'https');
+      assert.equal(allowed.status, 200);
+      assert.equal(allowed.body.status, 'ok');
+    } finally {
+      process.env.REQUIRE_HTTPS = 'false';
+    }
+  });
+
+  it('enforces cryptographic 6-digit OTP (hashed in DB, single-use, 10m expiry) & strict RBAC', async () => {
+    const regRes = await request(app)
+      .post('/api/v1/auth/elder/register')
+      .send({ deviceName: 'هاتف الوالد' });
+    assert.equal(regRes.status, 201);
+    const { elderId, token: elderToken } = regRes.body;
+    assert.ok(elderId);
+    assert.ok(elderToken);
+
+    // Elder generates 6-digit OTP
+    const tokenRes = await request(app)
+      .post('/api/v1/pairing/tokens')
+      .set('Authorization', `Bearer ${elderToken}`);
+    assert.equal(tokenRes.status, 201);
+    const { otpCode } = tokenRes.body;
+    assert.match(otpCode, /^\d{6}$/);
+
+    // Stored token in MongoDB must be SHA-256 hash, never plaintext OTP
+    const storedToken = await PairingToken.findOne({ elderId }).lean();
+    assert.ok(storedToken);
+    assert.notEqual(storedToken.codeHash, otpCode);
+    assert.equal(storedToken.codeHash.length, 64);
+
+    // Wrong OTP -> 401
+    const wrongOtp = otpCode === '000000' ? '111111' : '000000';
+    const wrongRes = await request(app).post('/api/v1/pairing/verify').send({
+      elderId,
+      otpCode: wrongOtp,
+      caregiverName: 'أحمد',
+    });
+    assert.equal(wrongRes.status, 401);
+
+    // Valid OTP -> 200 + Caregiver JWT
+    const verifyRes = await request(app).post('/api/v1/pairing/verify').send({
+      elderId,
+      otpCode,
+      caregiverName: 'أحمد',
+    });
+    assert.equal(verifyRes.status, 200);
+    assert.equal(verifyRes.body.isVerified, true);
+    const caregiverToken = verifyRes.body.token;
+    assert.ok(caregiverToken);
+
+    // Single-use replay -> 409
+    const replayRes = await request(app).post('/api/v1/pairing/verify').send({
+      elderId,
+      otpCode,
+      caregiverName: 'أحمد',
+    });
+    assert.equal(replayRes.status, 409);
+
+    // Expired OTP -> 410
+    const tokenRes2 = await request(app)
+      .post('/api/v1/pairing/tokens')
+      .set('Authorization', `Bearer ${elderToken}`);
+    assert.equal(tokenRes2.status, 201);
+    await PairingToken.updateMany(
+      { elderId, usedAt: null },
+      { $set: { expiresAt: new Date(Date.now() - 1000) } }
+    );
+    const expiredRes = await request(app).post('/api/v1/pairing/verify').send({
+      elderId,
+      otpCode: tokenRes2.body.otpCode,
+      caregiverName: 'سارة',
+    });
+    assert.equal(expiredRes.status, 410);
+
+    // RBAC: Elder token cannot mutate caregiver schedule or contacts
+    const forbiddenSchedule = await request(app)
+      .put(`/api/v1/elders/${elderId}/schedule`)
+      .set('Authorization', `Bearer ${elderToken}`)
+      .send({ hour: 10, minute: 0 });
+    assert.equal(forbiddenSchedule.status, 403);
+
+    // Verified Caregiver can update schedule & add E.164 contact with masked audit trail
+    const scheduleRes = await request(app)
+      .put(`/api/v1/elders/${elderId}/schedule`)
+      .set('Authorization', `Bearer ${caregiverToken}`)
+      .send({ hour: 10, minute: 30, stage1Minutes: 25 });
+    assert.equal(scheduleRes.status, 200);
+    assert.equal(scheduleRes.body.schedule.hour, 10);
+
+    const badContactRes = await request(app)
+      .post(`/api/v1/elders/${elderId}/emergency-contacts`)
+      .set('Authorization', `Bearer ${caregiverToken}`)
+      .send({ name: 'عمر', relationship: 'الابن', phone: '01012345678' });
+    assert.equal(badContactRes.status, 400);
+
+    const goodContactRes = await request(app)
+      .post(`/api/v1/elders/${elderId}/emergency-contacts`)
+      .set('Authorization', `Bearer ${caregiverToken}`)
+      .send({
+        name: 'عمر',
+        relationship: 'الابن',
+        phone: '0020 101-234-5678',
+      });
+    assert.equal(goodContactRes.status, 201);
+    assert.equal(goodContactRes.body.e164Phone, '+201012345678');
+    assert.equal(goodContactRes.body.maskedPhone, '+20******5678');
+
+    const auditRes = await request(app)
+      .get(`/api/v1/elders/${elderId}/audit-logs`)
+      .set('Authorization', `Bearer ${caregiverToken}`);
+    assert.equal(auditRes.status, 200);
+    const contactAudit = auditRes.body.logs.find(
+      (l) => l.action === 'EMERGENCY_CONTACT_ADDED'
+    );
+    assert.ok(contactAudit);
+    assert.ok(contactAudit.summary.includes('+20******5678'));
+    assert.ok(!contactAudit.summary.includes('+201012345678'));
+  });
+
+  it('enforces offline check-in sync, privacy location guard, <15% battery alert, and 5m alert rate limit', async () => {
+    const regRes = await request(app)
+      .post('/api/v1/auth/elder/register')
+      .send({ deviceName: 'جهاز الأم' });
+    const { elderId, token: elderToken } = regRes.body;
+
+    const otpRes = await request(app)
+      .post('/api/v1/pairing/tokens')
+      .set('Authorization', `Bearer ${elderToken}`);
+    const pairRes = await request(app).post('/api/v1/pairing/verify').send({
+      elderId,
+      otpCode: otpRes.body.otpCode,
+      caregiverName: 'ليلى',
+    });
+    const caregiverToken = pairRes.body.token;
+
+    // 1. Disallow location during ACKNOWLEDGED or without consent (403)
+    const deniedLocRes = await request(app)
+      .post(`/api/v1/elders/${elderId}/check-ins/sync`)
+      .set('Authorization', `Bearer ${elderToken}`)
+      .send({
+        cycles: [
+          {
+            cycleId: 'cycle-2026-12-15',
+            currentStage: 'ACKNOWLEDGED',
+            scheduledAt: '2026-12-15T09:00:00.000Z',
+            stageEnteredAt: '2026-12-15T09:05:00.000Z',
+            acknowledgedAt: '2026-12-15T09:05:00.000Z',
+            location: { latitude: 30.0444, longitude: 31.2357 },
+          },
+        ],
+      });
+    assert.equal(deniedLocRes.status, 403);
+    assert.equal(
+      deniedLocRes.body.error,
+      'LOCATION_NOT_PERMITTED_OUTSIDE_ACTIVE_ESCALATION'
+    );
+
+    // 2. Sync offline ACKNOWLEDGED cycle without location -> 200
+    const ackSyncRes = await request(app)
+      .post(`/api/v1/elders/${elderId}/check-ins/sync`)
+      .set('Authorization', `Bearer ${elderToken}`)
+      .send({
+        cycles: [
+          {
+            cycleId: 'cycle-2026-12-15',
+            currentStage: 'ACKNOWLEDGED',
+            scheduledAt: '2026-12-15T09:00:00.000Z',
+            stageEnteredAt: '2026-12-15T09:05:00.000Z',
+            acknowledgedAt: '2026-12-15T09:05:00.000Z',
+          },
+        ],
+      });
+    assert.equal(ackSyncRes.status, 200);
+    assert.deepEqual(ackSyncRes.body.syncedCycleIds, ['cycle-2026-12-15']);
+
+    // 3. Enable explicit location consent and sync STAGE_3_URGENT with location -> 200
+    const consentRes = await request(app)
+      .put(`/api/v1/elders/${elderId}/privacy/location-consent`)
+      .set('Authorization', `Bearer ${caregiverToken}`)
+      .send({ enabled: true });
+    assert.equal(consentRes.status, 200);
+
+    const urgentSyncRes = await request(app)
+      .post(`/api/v1/elders/${elderId}/check-ins/sync`)
+      .set('Authorization', `Bearer ${elderToken}`)
+      .send({
+        cycles: [
+          {
+            cycleId: 'cycle-2026-12-16',
+            currentStage: 'STAGE_3_URGENT',
+            scheduledAt: '2026-12-16T09:00:00.000Z',
+            stageEnteredAt: '2026-12-16T09:45:00.000Z',
+            location: { latitude: 30.0444, longitude: 31.2357 },
+          },
+        ],
+      });
+    assert.equal(urgentSyncRes.status, 200);
+
+    // 4. Low-battery heartbeat (<15%) creates LOW_BATTERY alert
+    const hbRes = await request(app)
+      .post(`/api/v1/elders/${elderId}/heartbeat`)
+      .set('Authorization', `Bearer ${elderToken}`)
+      .send({ batteryPercent: 11, isOnline: true });
+    assert.equal(hbRes.status, 200);
+    assert.equal(hbRes.body.lowBatteryAlertCreated, true);
+
+    // 5. Emergency alert rate limiter allows first trigger (201), blocks repeat within 5m (429)
+    const alert1 = await request(app)
+      .post(`/api/v1/elders/${elderId}/alerts/emergency`)
+      .set('Authorization', `Bearer ${caregiverToken}`)
+      .send({ cycleId: 'cycle-2026-12-16' });
+    assert.equal(alert1.status, 201);
+
+    const alert2 = await request(app)
+      .post(`/api/v1/elders/${elderId}/alerts/emergency`)
+      .set('Authorization', `Bearer ${caregiverToken}`)
+      .send({ cycleId: 'cycle-2026-12-16' });
+    assert.equal(alert2.status, 429);
+    assert.equal(alert2.body.error, 'EMERGENCY_ALERT_RATE_LIMITED');
+
+    // 6. Caregiver dashboard returns synced cycles, heartbeat, and alerts
+    const dashRes = await request(app)
+      .get(`/api/v1/elders/${elderId}/dashboard`)
+      .set('Authorization', `Bearer ${caregiverToken}`);
+    assert.equal(dashRes.status, 200);
+    assert.equal(dashRes.body.latestHeartbeat.batteryPercent, 11);
+    assert.ok(
+      dashRes.body.recentAlerts.some((a) => a.type === 'LOW_BATTERY')
+    );
+    assert.ok(
+      dashRes.body.recentAlerts.some((a) => a.type === 'ESCALATED_EMERGENCY')
+    );
+  });
+
+  it('validates multi-slot non-overlapping schedules and triggers automated emergency calls/SMS/Telegram via Watchdog', async () => {
+    const regRes = await request(app)
+      .post('/api/v1/auth/elder/register')
+      .send({ deviceName: 'هاتف الجد' });
+    const { elderId, token: elderToken } = regRes.body;
+
+    const otpRes = await request(app)
+      .post('/api/v1/pairing/tokens')
+      .set('Authorization', `Bearer ${elderToken}`);
+    const pairRes = await request(app).post('/api/v1/pairing/verify').send({
+      elderId,
+      otpCode: otpRes.body.otpCode,
+      caregiverName: 'خالد',
+    });
+    const caregiverToken = pairRes.body.token;
+
+    // 1. Overlapping slots (09:00 and 09:30 with 60+15m min gap) -> 400
+    const overlapRes = await request(app)
+      .put(`/api/v1/elders/${elderId}/schedule`)
+      .set('Authorization', `Bearer ${caregiverToken}`)
+      .send({
+        slots: [
+          { hour: 9, minute: 0 },
+          { hour: 9, minute: 30 },
+        ],
+      });
+    assert.equal(overlapRes.status, 400);
+    assert.equal(overlapRes.body.error, 'SCHEDULE_SLOTS_OVERLAP');
+
+    // 2. Valid 3-times-daily interval schedule (09:00, 15:00, 21:00) -> 200
+    const multiRes = await request(app)
+      .put(`/api/v1/elders/${elderId}/schedule`)
+      .set('Authorization', `Bearer ${caregiverToken}`)
+      .send({
+        timezoneOffsetMinutes: 120,
+        slots: [
+          { hour: 21, minute: 0 },
+          { hour: 9, minute: 0 },
+          { hour: 15, minute: 0 },
+        ],
+      });
+    assert.equal(multiRes.status, 200);
+    assert.equal(multiRes.body.schedule.slots.length, 3);
+    assert.equal(multiRes.body.schedule.slots[0].hour, 9);
+    assert.equal(multiRes.body.schedule.slots[1].hour, 15);
+    assert.equal(multiRes.body.schedule.slots[2].hour, 21);
+
+    // 3. Add E.164 emergency contact
+    const contactRes = await request(app)
+      .post(`/api/v1/elders/${elderId}/emergency-contacts`)
+      .set('Authorization', `Bearer ${caregiverToken}`)
+      .send({
+        name: 'خالد',
+        relationship: 'الابن',
+        phone: '+201012345678',
+      });
+    assert.equal(contactRes.status, 201);
+
+    // 4. Configure Twilio + Telegram in env and run Watchdog after 09:00 local (07:00 UTC) + 62m
+    process.env.TWILIO_ACCOUNT_SID = 'ACtest123';
+    process.env.TWILIO_AUTH_TOKEN = 'authsecret';
+    process.env.TWILIO_FROM_NUMBER = '+15550001111';
+    process.env.TELEGRAM_BOT_TOKEN = 'bot-test-token';
+    process.env.TELEGRAM_CHAT_ID = '998877';
+
+    const interceptedCalls = [];
+    const fakeFetch = async (url, options) => {
+      interceptedCalls.push({ url, body: options.body });
+      return { ok: true, status: 201 };
+    };
+
+    try {
+      const overdueNow = new Date('2026-12-16T08:05:00.000Z'); // 10:05 local (65m past 09:00)
+      const sweep1 = await runWatchdogSweep({
+        now: overdueNow,
+        fetchImpl: fakeFetch,
+      });
+
+      assert.ok(
+        sweep1.escalatedCycles.some(
+          (c) => c.elderId === elderId && c.cycleId === 'cycle-2026-12-16-0900'
+        )
+      );
+      assert.ok(
+        interceptedCalls.some(
+          (c) =>
+            c.url.includes('/Calls.json') &&
+            c.body.includes('%2B201012345678') &&
+            c.body.includes('ar-ARB')
+        )
+      );
+      assert.ok(
+        interceptedCalls.some(
+          (c) =>
+            c.url.includes('/Messages.json') && c.body.includes('%2B201012345678')
+        )
+      );
+      assert.ok(
+        interceptedCalls.some((c) => c.url.includes('api.telegram.org'))
+      );
+
+      const alert = await CaregiverAlert.findOne({
+        elderId,
+        cycleId: 'cycle-2026-12-16-0900',
+      }).lean();
+      assert.ok(alert);
+      assert.ok(
+        alert.deliveries.some(
+          (d) => d.channel === 'twilio_voice' && d.maskedRecipient === '+20******5678'
+        )
+      );
+
+      // Second immediate sweep must NOT dispatch duplicate calls
+      const countBeforeSecondSweep = interceptedCalls.length;
+      const sweep2 = await runWatchdogSweep({
+        now: new Date('2026-12-16T08:06:00.000Z'),
+        fetchImpl: fakeFetch,
+      });
+      assert.equal(sweep2.escalatedCycles.length, 0);
+      assert.equal(interceptedCalls.length, countBeforeSecondSweep);
+    } finally {
+      delete process.env.TWILIO_ACCOUNT_SID;
+      delete process.env.TWILIO_AUTH_TOKEN;
+      delete process.env.TWILIO_FROM_NUMBER;
+      delete process.env.TELEGRAM_BOT_TOKEN;
+      delete process.env.TELEGRAM_CHAT_ID;
+    }
+  });
+});

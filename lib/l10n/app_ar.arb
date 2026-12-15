@@ -1,0 +1,166 @@
+{
+  "@@locale": "ar",
+  "appTitle": "طمّني",
+  "foundationReadyTitle": "تم تأسيس بنية تطبيق طمّني",
+  "foundationReadySubtitle": "تم إعداد الهوية البصرية ونظام التصعيد والتخزين المشفّر بنجاح.",
+  "statusIdle": "في انتظار موعد الاطمئنان اليومي",
+  "statusStage1Gentle": "حان وقت الاطمئنان اليومي",
+  "statusStage2Reminder": "تذكير إضافي لتأكيد الاطمئنان",
+  "statusStage3Urgent": "تنبيه عاجل: يرجى الضغط لتأكيد الأمان",
+  "statusEscalatedEmergency": "تم إبلاغ أفراد العائلة المتابعين",
+  "statusAcknowledged": "تم التأكيد اليوم بنجاح",
+
+  "elderFamilyButton": "العائلة",
+  "elderNextAlarmTime": "الموعد اليومي القادم: {time}",
+  "@elderNextAlarmTime": {
+    "placeholders": {
+      "time": { "type": "String" }
+    }
+  },
+  "elderIdleDescription": "كل شيء هادئ الآن. يمكنك التأكيد مسبقاً في أي وقت.",
+  "elderAcknowledgedDescription": "طابت أوقاتك! تم حفظ تأكيد اليوم وسيتم مزامنته مع عائلتك تلقائياً.",
+  "elderConfirmNowPrimaryButton": "أنا بخير — تأكيد الاطمئنان",
+  "elderConfirmedReassuranceButton": "تم التأكيد اليوم",
+  "elderCheckInConfirmedSnackbar": "تم تسجيل اطمئنانك بنجاح",
+  "elderPermissionWarningTitle": "إعدادات التنبيه غير مكتملة",
+  "elderPermissionWarningBody": "لضمان رنين المنبه في موعده حتى أثناء سكون الهاتف، يرجى تفعيل الأذونات المطلوبة.",
+  "elderOpenPermissionsButton": "مراجعة أذونات المنبه",
+  "elderPairedWithLabel": "مرتبط مع: {name}",
+  "@elderPairedWithLabel": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "elderNotPairedLabel": "لم يتم الربط مع فرد من العائلة بعد",
+
+  "wakeStage1Subtitle": "صباح الخير، يرجى الضغط على الزر بالأسفل لطمأنة عائلتك بأنك بخير.",
+  "wakeStage2Subtitle": "مرّ وقت التنبيه الأول. اضغط على الزر بالأسفل لإيقاف التذكير وطمأنة أهلك.",
+  "wakeStage3Subtitle": "تنبيه عاجل قبل إبلاغ العائلة! اضغط فوراً على الزر الأخضر لتأكيد سلامتك.",
+  "wakeEmergencySubtitle": "تم إرسال إشعار طوارئ إلى المتابعين. إذا كنت بخير، اضغط على الزر بالأسفل فوراً.",
+  "wakeOfflineBadge": "يعمل حتى بدون اتصال بالإنترنت",
+
+  "permissionsScreenTitle": "أذونات المنبه الموثوق",
+  "permissionsScreenSubtitle": "تضمن هذه الإعدادات عمل المنبه بدقة حتى عند إغلاق الشاشة أو تفعيل توفير البطارية.",
+  "permissionNotificationsTitle": "إشعارات المنبه والتنبيه الكامل",
+  "permissionNotificationsDesc": "لإظهار شاشة الاطمئنان الكبيرة فور حلول الموعد.",
+  "permissionExactAlarmTitle": "جدولة المنبه في الوقت الدقيق",
+  "permissionExactAlarmDesc": "لتشغيل مراحل التصعيد في دقائقها المحددة دون تأخير.",
+  "permissionBatteryTitle": "استثناء من تحسين البطارية",
+  "permissionBatteryDesc": "لمنع النظام من إيقاف المنبه أثناء وضع السكون العميق (Doze).",
+  "permissionGrantedBadge": "مفعّل",
+  "permissionEnableButton": "تفعيل الآن",
+  "commonBack": "رجوع",
+
+  "pairingScreenTitle": "ربط العائلة وتبديل الوضع",
+  "pairingElderCardTitle": "رمز ربط جهاز كبير السن",
+  "pairingSingleUseNotice": "صالح لمرة واحدة فقط وينتهي خلال 10 دقائق.",
+  "pairingOtpLabel": "رمز التحقق",
+  "pairingExpiresAt": "ينتهي في: {time}",
+  "@pairingExpiresAt": {
+    "placeholders": {
+      "time": { "type": "String" }
+    }
+  },
+  "pairingGenerateCodeButton": "إنشاء رمز ربط جديد",
+  "pairingCaregiverVerifyTitle": "ربط حساب المتابع (العائلة)",
+  "pairingCaregiverNameLabel": "اسم المتابع",
+  "pairingOtpInputLabel": "أدخل رمز التحقق (6 أرقام)",
+  "pairingVerifyButton": "تأكيد الربط الآمن",
+  "pairingActiveSessionBadge": "مقترن مع المتابع: {name}",
+  "@pairingActiveSessionBadge": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "pairingUnpairButton": "إلغاء الاقتران",
+  "pairingSuccessMessage": "تم الربط الآمن بنجاح",
+  "pairingErrorInvalidOtp": "رمز الربط غير صحيح أو لا يطابق الرمز النشط.",
+  "pairingErrorExpiredOtp": "انتهت صلاحية رمز الربط (10 دقائق). أنشئ رمزاً جديداً.",
+  "pairingErrorUsedOtp": "تم استخدام هذا الرمز مسبقاً. أنشئ رمزاً جديداً.",
+  "pairingErrorNameRequired": "يرجى إدخال اسم المتابع أولاً.",
+  "modeSwitchSectionTitle": "تبديل وضع الاستخدام",
+  "modeSwitchToCaregiver": "فتح لوحة المتابع (العائلة)",
+  "modeSwitchToElder": "العودة إلى وضع كبير السن",
+
+  "caregiverDashboardTitle": "لوحة المتابع والعائلة",
+  "caregiverOpenPairingAction": "الربط ووضع كبير السن",
+  "caregiverLockedTitle": "الوصول مقيد بالربط الآمن (RBAC)",
+  "caregiverLockedBody": "لا يمكن عرض سجلات الاطمئنان أو تعديل جدول المنبه أو جهات الطوارئ إلا بعد التحقق عبر رمز ربط صالح من جهاز كبير السن.",
+  "caregiverLockedAction": "إتمام الربط عبر OTP / QR",
+  "caregiverLiveStatusTitle": "حالة الاطمئنان ونبض الجهاز",
+  "caregiverBatteryLabel": "نسبة البطارية: {percent}%",
+  "@caregiverBatteryLabel": {
+    "placeholders": {
+      "percent": { "type": "int" }
+    }
+  },
+  "caregiverLowBatteryWarning": "تنبيه: بطارية هاتف كبير السن منخفضة (أقل من 15%).",
+  "caregiverDeviceOnline": "متصل بالشبكة",
+  "caregiverDeviceOffline": "غير متصل حالياً",
+  "caregiverPendingSyncBadge": "بانتظار المزامنة: {count}",
+  "@caregiverPendingSyncBadge": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "caregiverPrivacyLocationTitle": "الخصوصية والموقع الجغرافي",
+  "caregiverPrivacyLocationRule": "لا يُرسل الموقع الجغرافي إطلاقاً في الخلفية؛ يُتاح فقط أثناء التصعيد النشط غير المؤكد وبموافقة صريحة.",
+  "caregiverPrivacyLocationConsentLabel": "السماح بمشاركة الموقع أثناء الطوارئ فقط",
+  "caregiverPrivacyLocationActive": "مشاركة الموقع: نشطة (حالة تصعيد طارئة)",
+  "caregiverPrivacyLocationInactive": "مشاركة الموقع: متوقفة لحماية الخصوصية",
+  "caregiverScheduleTitle": "جدول المنبه اليومي والتصعيد",
+  "caregiverDailyCheckInTime": "موعد الاطمئنان اليومي: {time}",
+  "@caregiverDailyCheckInTime": {
+    "placeholders": {
+      "time": { "type": "String" }
+    }
+  },
+  "caregiverEscalationWindows": "مراحل التصعيد: المرحلة 1 ({m1} د) ← المرحلة 2 ({m2} د) ← المرحلة 3 ({m3} د)",
+  "@caregiverEscalationWindows": {
+    "placeholders": {
+      "m1": { "type": "int" },
+      "m2": { "type": "int" },
+      "m3": { "type": "int" }
+    }
+  },
+  "caregiverEditTimeButton": "تعديل الموعد اليومي",
+  "caregiverScheduleUpdatedMsg": "تم تحديث جدول المنبه وتسجيله في سجل الأمان",
+  "caregiverContactsTitle": "جهات اتصال الطوارئ (E.164)",
+  "caregiverAddContactButton": "إضافة جهة طوارئ",
+  "caregiverNoContacts": "لم تُضف جهات اتصال طوارئ بعد.",
+  "caregiverContactNameLabel": "الاسم",
+  "caregiverContactRelationLabel": "صلة القرابة",
+  "caregiverContactPhoneLabel": "رقم الهاتف الدولي (مثال: +201012345678)",
+  "caregiverInvalidPhoneError": "يجب إدخال رقم هاتف دولي صحيح بصيغة E.164 يبدأ بـ +.",
+  "caregiverSaveButton": "حفظ",
+  "caregiverCancelButton": "إلغاء",
+  "caregiverLogsTitle": "سجل الاطمئنان والتدقيق الأمني",
+  "caregiverNoLogs": "لا توجد سجلات مسجلة بعد.",
+  "caregiverSimulationTitle": "أدوات التحقق ومحاكاة التصعيد",
+  "caregiverTriggerStage1Button": "تجربة رنين المنبه (المرحلة 1)",
+  "caregiverAdvanceStageButton": "تصعيد للمرحلة التالية",
+  "caregiverEmergencyAlertCooldownMsg": "تم إرسال تنبيه الطوارئ. الحماية تمنع التكرار لمدة 5 دقائق.",
+  "caregiverEmergencyAlertSentMsg": "تم تسجيل إرسال تنبيه الطوارئ لجهات الاتصال.",
+  "caregiverSyncNowButton": "مزامنة الآن",
+  "caregiverSyncSuccessMsg": "تمت مزامنة السجلات المعلقة مع الخادم بنجاح.",
+  "caregiverSyncNotConfiguredMsg": "التطبيق يعمل حالياً محلياً (لم يتم ضبط رابط الخادم بعد).",
+  "elderDailySlotsBadge": "مواعيد الاطمئنان اليومية: {slots}",
+  "@elderDailySlotsBadge": {
+    "placeholders": {
+      "slots": { "type": "String" }
+    }
+  },
+  "caregiverAddSlotButton": "إضافة موعد آخر",
+  "caregiverIntervalPresetButton": "توزيع تلقائي على فترات",
+  "caregiverPresetDialogTitle": "اختيار فترات الاطمئنان اليومية",
+  "caregiverPreset2x": "مرتان يومياً (09:00 و 21:00)",
+  "caregiverPreset3x": "3 مرات يومياً كل 6 ساعات (09:00، 15:00، 21:00)",
+  "caregiverPreset4x": "4 مرات يومياً كل 4 ساعات (09:00، 13:00، 17:00، 21:00)",
+  "caregiverSlotOverlapError": "لا يمكن إضافة موعد قريب جداً؛ يجب ترك فاصل {minutes} دقيقة على الأقل لمنع تداخل التصعيد.",
+  "@caregiverSlotOverlapError": {
+    "placeholders": {
+      "minutes": { "type": "int" }
+    }
+  },
+  "caregiverAutoDispatchNote": "عند انتهاء مراحل أي موعد دون استجابة، يقوم الخادم تلقائياً بالاتصال الهاتفي وإرسال رسائل الطوارئ للأرقام أدناه بالترتيب."
+}

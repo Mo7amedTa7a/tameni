@@ -1,0 +1,49 @@
+/// Centralized keys for encrypted local storage (`flutter_secure_storage`).
+abstract final class StorageKeys {
+  /// Serialized JSON of the active [CheckInCycle] state machine snapshot.
+  static const String activeCheckInCycle = 'tameni.alarm.active_check_in_cycle';
+
+  /// Serialized JSON list of completed or escalated cycles awaiting server sync.
+  static const String pendingSyncCycles = 'tameni.alarm.pending_sync_cycles';
+
+  /// Serialized JSON of the active daily [AlarmScheduleConfig].
+  static const String alarmScheduleConfig = 'tameni.alarm.schedule_config';
+
+  /// Serialized JSON of the latest [DeviceHeartbeat] (battery + network status).
+  static const String latestDeviceHeartbeat = 'tameni.alarm.latest_heartbeat';
+
+  /// Serialized JSON list of completed daily check-in history logs.
+  static const String checkInHistoryLogs = 'tameni.caregiver.check_in_history';
+
+  /// Serialized JSON list of security audit logs (schedule & contact changes).
+  static const String securityAuditLogs = 'tameni.security.audit_logs';
+
+  /// Serialized JSON of the short-lived single-use [PairingToken].
+  static const String activePairingToken = 'tameni.security.active_pairing_token';
+
+  /// Persisted active experience mode (`elder` or `caregiver`).
+  static const String activeAppMode = 'tameni.app.active_mode';
+
+  /// Explicit user consent flag for conditional emergency location sharing.
+  static const String locationConsentEnabled =
+      'tameni.privacy.location_consent_enabled';
+
+  /// ISO-8601 UTC timestamp of the last emergency alert trigger for rate limiting.
+  static const String lastEmergencyAlertAt =
+      'tameni.security.last_emergency_alert_at';
+
+  /// JWT or session token for authenticated API calls.
+  static const String authToken = 'tameni.security.auth_token';
+
+  /// Encrypted caregiver-elder pairing metadata.
+  static const String pairingSession = 'tameni.security.pairing_session';
+
+  /// Registered backend identifier for this elder device.
+  static const String elderDeviceId = 'tameni.security.elder_device_id';
+
+  /// JWT token issued to a verified paired caregiver session.
+  static const String caregiverAuthToken = 'tameni.security.caregiver_auth_token';
+
+  /// Encrypted list of verified E.164 emergency contacts.
+  static const String emergencyContacts = 'tameni.security.emergency_contacts';
+}

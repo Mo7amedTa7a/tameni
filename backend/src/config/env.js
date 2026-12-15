@@ -1,0 +1,48 @@
+require('dotenv').config();
+
+const ALLOWED_STAGES = Object.freeze([
+  'IDLE',
+  'STAGE_1_GENTLE',
+  'STAGE_2_REMINDER',
+  'STAGE_3_URGENT',
+  'ESCALATED_EMERGENCY',
+  'ACKNOWLEDGED',
+]);
+
+const ACTIVE_ESCALATION_STAGES = Object.freeze([
+  'STAGE_2_REMINDER',
+  'STAGE_3_URGENT',
+  'ESCALATED_EMERGENCY',
+]);
+
+function getEnv() {
+  const nodeEnv = process.env.NODE_ENV || 'development';
+  const requireHttps =
+    process.env.REQUIRE_HTTPS === 'true' || nodeEnv === 'production';
+
+  return {
+    port: Number(process.env.PORT || 4000),
+    mongoUri: process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/tameni',
+    jwtSecret:
+      process.env.JWT_SECRET || 'tameni-dev-secret-change-in-production-32ch',
+    nodeEnv,
+    requireHttps,
+    pairingOtpExpiryMs: 10 * 60 * 1000,
+    emergencyAlertCooldownMs: 5 * 60 * 1000,
+    lowBatteryThreshold: 15,
+    minSlotBufferMinutes: 15,
+    watchdogGraceMinutes: Number(process.env.WATCHDOG_GRACE_MINUTES || 2),
+    twilioAccountSid: (process.env.TWILIO_ACCOUNT_SID || '').trim(),
+    twilioAuthToken: (process.env.TWILIO_AUTH_TOKEN || '').trim(),
+    twilioFromNumber: (process.env.TWILIO_FROM_NUMBER || '').trim(),
+    telegramBotToken: (process.env.TELEGRAM_BOT_TOKEN || '').trim(),
+    telegramChatId: (process.env.TELEGRAM_CHAT_ID || '').trim(),
+    emergencyWebhookUrl: (process.env.EMERGENCY_WEBHOOK_URL || '').trim(),
+  };
+}
+
+module.exports = {
+  ALLOWED_STAGES,
+  ACTIVE_ESCALATION_STAGES,
+  getEnv,
+};

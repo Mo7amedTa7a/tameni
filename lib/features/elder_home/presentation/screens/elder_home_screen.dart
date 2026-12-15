@@ -1,0 +1,304 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:tameni/core/theme/app_dimensions.dart';
+import 'package:tameni/core/theme/app_theme.dart';
+import 'package:tameni/core/utils/core_providers.dart';
+import 'package:tameni/features/alarm_engine/domain/entities/escalation_stage.dart';
+import 'package:tameni/features/alarm_engine/presentation/providers/alarm_engine_providers.dart';
+import 'package:tameni/features/alarm_engine/presentation/screens/alarm_permissions_onboarding_screen.dart';
+import 'package:tameni/features/alarm_engine/presentation/screens/full_screen_alarm_wake_screen.dart';
+import 'package:tameni/features/pairing/presentation/providers/pairing_providers.dart';
+import 'package:tameni/features/pairing/presentation/screens/pairing_screen.dart';
+import 'package:tameni/l10n/app_localizations.dart';
+
+/// Ultra-simple, high-contrast Elder Mode home screen with one clear primary action.
+class ElderHomeScreen extends ConsumerWidget {
+  const ElderHomeScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final semantics = theme.extension<TameniSemanticColors>()!;
+    final engineAsync = ref.watch(alarmEngineProvider);
+    final pairingAsync = ref.watch(pairingControllerProvider);
+
+    return engineAsync.when(
+      loading: () => const Scaffold(
+        body: Center(child: CircularProgressIndicator()),
+      ),
+      error: (error, _) => Scaffold(
+        appBar: AppBar(title: Text(l10n.appTitle)),
+        body: Center(
+          child: Padding(
+            padding: AppDimensions.elderScreenPadding,
+            child: Text(error.toString(), style: theme.textTheme.bodyMedium),
+          ),
+        ),
+      ),
+      data: (engine) {
+        final notifier = ref.read(alarmEngineProvider.notifier);
+
+        // Active alarm or escalation stages occupy the full wake screen immediately.
+        if (engine.cycle.currentStage.canBeAcknowledged) {
+          return FullScreenAlarmWakeScreen(
+            cycle: engine.cycle,
+            onConfirmSafe: notifier.confirmSafeFromAlarm,
+          );
+        }
+
+        final isAcknowledged =
+            engine.cycle.currentStage == EscalationStage.acknowledged;
+        final pairedSession = pairingAsync.valueOrNull?.pairedSession;
+
+        return Scaffold(
+          appBar: AppBar(
+            title: Text(l10n.appTitle),
+            actions: <Widget>[
+              Padding(
+                padding:
+                    const EdgeInsetsDirectional.only(end: AppDimensions.spaceSm),
+                child: TextButton.icon(
+                  style: TextButton.styleFrom(
+                    minimumSize: const Size(
+                      AppDimensions.elderMinTouchTarget,
+                      AppDimensions.elderMinTouchTarget,
+                    ),
+                  ),
+                  onPressed: () {
+                    HapticFeedback.selectionClick().ignore();
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const PairingScreen(),
+                      ),
+                    );
+                  },
+                  icon: Icon(
+                    Icons.family_restroom_rounded,
+                    color: semantics.safe,
+                  ),
+                  label: Text(
+                    l10n.elderFamilyButton,
+                    style: theme.textTheme.titleMedium,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          body: SafeArea(
+            child: SingleChildScrollView(
+              padding: AppDimensions.elderScreenPadding,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  if (!engine.permissions.isAllGranted) ...<Widget>[
+                    Card(
+                      color: semantics.warningContainer,
+                      shape: RoundedRectangleBorder(
+                        borderRadius:
+                            BorderRadius.circular(AppDimensions.radiusLg),
+                        side: BorderSide(
+                          color: semantics.warningBorder,
+                          width: AppDimensions.borderEmphasis,
+                        ),
+                      ),
+                      child: Padding(
+                        padding: AppDimensions.cardContentPadding,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: <Widget>[
+                            Row(
+                              children: <Widget>[
+                                Icon(
+                                  Icons.notifications_paused_rounded,
+                                  size: AppDimensions.elderButtonIconSize,
+                                  color: semantics.warningTextDark,
+                                ),
+                                const SizedBox(width: AppDimensions.spaceMd),
+                                Expanded(
+                                  child: Text(
+                                    l10n.elderPermissionWarningTitle,
+                                    style: theme.textTheme.titleLarge?.copyWith(
+                                      color: semantics.warningTextDark,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: AppDimensions.spaceSm),
+                            Text(
+                              l10n.elderPermissionWarningBody,
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                color: semantics.warningTextDark,
+                              ),
+                            ),
+                            const SizedBox(height: AppDimensions.spaceMd),
+                            ElevatedButton(
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: semantics.warning,
+                                foregroundColor: semantics.onWarning,
+                                minimumSize: const Size(
+                                  double.infinity,
+                                  AppDimensions.elderMinTouchTarget,
+                                ),
+                              ),
+                              onPressed: () {
+                                HapticFeedback.selectionClick().ignore();
+                                Navigator.of(context).push(
+                                  MaterialPageRoute<void>(
+                                    builder: (_) =>
+                                        const AlarmPermissionsOnboardingScreen(),
+                                  ),
+                                );
+                              },
+                              child: Text(l10n.elderOpenPermissionsButton),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: AppDimensions.spaceMd),
+                  ],
+
+                  // Primary Status Card
+                  Card(
+                    color: isAcknowledged
+                        ? semantics.safeContainer
+                        : theme.colorScheme.surfaceContainerLowest,
+                    shape: RoundedRectangleBorder(
+                      borderRadius:
+                          BorderRadius.circular(AppDimensions.radiusLg),
+                      side: BorderSide(
+                        color: isAcknowledged
+                            ? semantics.safeBorder
+                            : semantics.cardBorder,
+                        width: AppDimensions.borderEmphasis,
+                      ),
+                    ),
+                    child: Padding(
+                      padding: AppDimensions.cardContentPadding,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: <Widget>[
+                          Align(
+                            alignment: AlignmentDirectional.centerStart,
+                            child: Icon(
+                              isAcknowledged
+                                  ? Icons.check_circle_rounded
+                                  : Icons.schedule_rounded,
+                              size: AppDimensions.elderStatusIconSize,
+                              color: semantics.safe,
+                            ),
+                          ),
+                          const SizedBox(height: AppDimensions.spaceMd),
+                          Text(
+                            isAcknowledged
+                                ? l10n.statusAcknowledged
+                                : l10n.statusIdle,
+                            style: theme.textTheme.headlineLarge?.copyWith(
+                              color: isAcknowledged
+                                  ? semantics.safe
+                                  : theme.colorScheme.onSurface,
+                            ),
+                          ),
+                          const SizedBox(height: AppDimensions.spaceSm),
+                          Text(
+                            isAcknowledged
+                                ? l10n.elderAcknowledgedDescription
+                                : l10n.elderIdleDescription,
+                            style: theme.textTheme.bodyMedium,
+                          ),
+                          const SizedBox(height: AppDimensions.spaceMd),
+                          Text(
+                            l10n.elderNextAlarmTime(
+                              engine.schedule
+                                  .nextUpcomingSlotAfter(
+                                    ref.read(clockProvider)(),
+                                  )
+                                  .slot
+                                  .formattedTime,
+                            ),
+                            style: theme.textTheme.titleMedium,
+                          ),
+                          if (engine.schedule.slots.length > 1) ...<Widget>[
+                            const SizedBox(height: AppDimensions.spaceXs),
+                            Text(
+                              l10n.elderDailySlotsBadge(
+                                engine.schedule.formattedAllSlots,
+                              ),
+                              style: theme.textTheme.bodySmall,
+                            ),
+                          ],
+                          const SizedBox(height: AppDimensions.spaceSm),
+                          Text(
+                            pairedSession != null && pairedSession.isVerified
+                                ? l10n.elderPairedWithLabel(
+                                    pairedSession.caregiverName,
+                                  )
+                                : l10n.elderNotPairedLabel,
+                            style: theme.textTheme.bodySmall,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: AppDimensions.spaceLg),
+
+                  // ONE Clear Primary Action Button
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton(
+                      key: const Key('elder_home_confirm_button'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: semantics.safe,
+                        foregroundColor: semantics.onSafe,
+                        minimumSize: const Size(
+                          double.infinity,
+                          AppDimensions.elderPrimaryButtonPreferredHeight,
+                        ),
+                      ),
+                      onPressed: isAcknowledged
+                          ? null
+                          : () async {
+                              await notifier.confirmSafeProactively();
+                              if (!context.mounted) return;
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    l10n.elderCheckInConfirmedSnackbar,
+                                  ),
+                                ),
+                              );
+                            },
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: <Widget>[
+                          Icon(
+                            isAcknowledged
+                                ? Icons.verified_rounded
+                                : Icons.favorite_rounded,
+                            size: AppDimensions.elderButtonIconSize,
+                          ),
+                          const SizedBox(width: AppDimensions.spaceSm),
+                          Flexible(
+                            child: Text(
+                              isAcknowledged
+                                  ? l10n.elderConfirmedReassuranceButton
+                                  : l10n.elderConfirmNowPrimaryButton,
+                              textAlign: TextAlign.center,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}

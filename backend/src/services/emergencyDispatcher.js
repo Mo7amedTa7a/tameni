@@ -1,0 +1,231 @@
+const { getEnv } = require('../config/env');
+const EmergencyContact = require('../models/EmergencyContact');
+const SecurityAuditLog = require('../models/SecurityAuditLog');
+
+function escapeXml(str) {
+  return String(str)
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&apos;');
+}
+
+/**
+ * Dispatches sequential automated voice calls, SMS, Telegram, and webhook alerts.
+ *
+ * All delivery and audit records strictly mask recipient phone numbers.
+ */
+async function dispatchEmergencyToContacts({
+  elder,
+  cycleId,
+  reason = 'unacknowledged_escalation',
+  emergencyLocation = null,
+  fetchImpl = globalThis.fetch,
+}) {
+  const env = getEnv();
+  const contacts = await EmergencyContact.find({ elderId: elder.elderId })
+    .sort({ createdAt: 1 })
+    .lean();
+
+  const includeLocation =
+    elder.locationConsentEnabled === true &&
+    emergencyLocation != null &&
+    Number.isFinite(emergencyLocation.latitude) &&
+    Number.isFinite(emergencyLocation.longitude);
+
+  const mapsLink = includeLocation
+    ? `https://maps.google.com/?q=${emergencyLocation.latitude},${emergencyLocation.longitude}`
+    : null;
+
+  const baseMessage =
+    `تنبيه طوارئ من تطبيق طمّني: لم يستجب "${elder.deviceName}" لمنبه الاطمئنان (${cycleId || 'فوري'}). يرجى التواصل فوراً.` +
+    (mapsLink ? ` الموقع: ${mapsLink}` : '');
+
+  const deliveries = [];
+  const now = new Date();
+  const hasTwilio =
+    Boolean(env.twilioAccountSid) &&
+    Boolean(env.twilioAuthToken) &&
+    Boolean(env.twilioFromNumber) &&
+    typeof fetchImpl === 'function';
+
+  for (const contact of contacts) {
+    if (hasTwilio) {
+      const authHeader =
+        'Basic ' +
+        Buffer.from(`${env.twilioAccountSid}:${env.twilioAuthToken}`).toString(
+          'base64'
+        );
+
+      const twiml = `<Response><Say language="ar-ARB">${escapeXml(
+        `تنبيه طوارئ من تطبيق طمني. لم يستجب ${elder.deviceName} لمنبه الاطمئنان اليومي. يرجى التواصل معه فوراً.`
+      )}</Say></Response>`;
+
+      try {
+        const callRes = await fetchImpl(
+          `https://api.twilio.com/2010-04-01/Accounts/${env.twilioAccountSid}/Calls.json`,
+          {
+            method: 'POST',
+            headers: {
+              Authorization: authHeader,
+              'Content-Type': 'application/x-www-form-urlencoded',
+            },
+            body: new URLSearchParams({
+              To: contact.e164Phone,
+              From: env.twilioFromNumber,
+              Twiml: twiml,
+            }).toString(),
+          }
+        );
+        deliveries.push({
+          channel: 'twilio_voice',
+          maskedRecipient: contact.maskedPhone,
+          status: callRes.ok ? 'dispatched' : `http_${callRes.status}`,
+          timestamp: now,
+        });
+      } catch (_) {
+        deliveries.push({
+          channel: 'twilio_voice',
+          maskedRecipient: contact.maskedPhone,
+          status: 'network_error',
+          timestamp: now,
+        });
+      }
+
+      try {
+        const smsRes = await fetchImpl(
+          `https://api.twilio.com/2010-04-01/Accounts/${env.twilioAccountSid}/Messages.json`,
+          {
+            method: 'POST',
+            headers: {
+              Authorization: authHeader,
+              'Content-Type': 'application/x-www-form-urlencoded',
+            },
+            body: new URLSearchParams({
+              To: contact.e164Phone,
+              From: env.twilioFromNumber,
+              Body: baseMessage,
+            }).toString(),
+          }
+        );
+        deliveries.push({
+          channel: 'twilio_sms',
+          maskedRecipient: contact.maskedPhone,
+          status: smsRes.ok ? 'dispatched' : `http_${smsRes.status}`,
+          timestamp: now,
+        });
+      } catch (_) {
+        deliveries.push({
+          channel: 'twilio_sms',
+          maskedRecipient: contact.maskedPhone,
+          status: 'network_error',
+          timestamp: now,
+        });
+      }
+    } else {
+      deliveries.push(
+        {
+          channel: 'voice_call_simulated',
+          maskedRecipient: contact.maskedPhone,
+          status: 'simulated',
+          timestamp: now,
+        },
+        {
+          channel: 'sms_simulated',
+          maskedRecipient: contact.maskedPhone,
+          status: 'simulated',
+          timestamp: now,
+        }
+      );
+    }
+  }
+
+  if (
+    env.telegramBotToken &&
+    env.telegramChatId &&
+    typeof fetchImpl === 'function'
+  ) {
+    try {
+      const tgRes = await fetchImpl(
+        `https://api.telegram.org/bot${env.telegramBotToken}/sendMessage`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            chat_id: env.telegramChatId,
+            text: baseMessage,
+          }),
+        }
+      );
+      deliveries.push({
+        channel: 'telegram_bot',
+        maskedRecipient: 'telegram_chat',
+        status: tgRes.ok ? 'dispatched' : `http_${tgRes.status}`,
+        timestamp: now,
+      });
+    } catch (_) {
+      deliveries.push({
+        channel: 'telegram_bot',
+        maskedRecipient: 'telegram_chat',
+        status: 'network_error',
+        timestamp: now,
+      });
+    }
+  }
+
+  if (env.emergencyWebhookUrl && typeof fetchImpl === 'function') {
+    try {
+      const hookRes = await fetchImpl(env.emergencyWebhookUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          elderId: elder.elderId,
+          deviceName: elder.deviceName,
+          cycleId,
+          reason,
+          mapsLink,
+          contacts: contacts.map((c) => ({
+            name: c.name,
+            relationship: c.relationship,
+            maskedPhone: c.maskedPhone,
+          })),
+          timestamp: now.toISOString(),
+        }),
+      });
+      deliveries.push({
+        channel: 'webhook',
+        maskedRecipient: 'configured_webhook',
+        status: hookRes.ok ? 'dispatched' : `http_${hookRes.status}`,
+        timestamp: now,
+      });
+    } catch (_) {
+      deliveries.push({
+        channel: 'webhook',
+        maskedRecipient: 'configured_webhook',
+        status: 'network_error',
+        timestamp: now,
+      });
+    }
+  }
+
+  const recipientSummary =
+    deliveries.length === 0
+      ? 'No emergency contacts configured.'
+      : deliveries
+          .map((d) => `${d.channel}:${d.maskedRecipient}(${d.status})`)
+          .join(', ');
+
+  await SecurityAuditLog.create({
+    elderId: elder.elderId,
+    action: 'EMERGENCY_DISPATCH_EXECUTED',
+    actorId: 'emergency_dispatcher',
+    actorRole: 'system',
+    summary: `Reason=${reason} | Deliveries=[${recipientSummary}]`,
+    timestamp: now,
+  });
+
+  return deliveries;
+}
+
+module.exports = { dispatchEmergencyToContacts };
