@@ -44,6 +44,9 @@ abstract final class StorageKeys {
   /// JWT token issued to a verified paired caregiver session.
   static const String caregiverAuthToken = 'tameni.security.caregiver_auth_token';
 
+  /// Last Firebase Cloud Messaging token registered with the backend.
+  static const String registeredFcmToken = 'tameni.security.registered_fcm_token';
+
   /// Encrypted list of verified E.164 emergency contacts.
   static const String emergencyContacts = 'tameni.security.emergency_contacts';
 }

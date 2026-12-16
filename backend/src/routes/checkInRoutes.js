@@ -10,6 +10,7 @@ const CheckInCycle = require('../models/CheckInCycle');
 const Elder = require('../models/Elder');
 const SecurityAuditLog = require('../models/SecurityAuditLog');
 const { dispatchEmergencyToContacts } = require('../services/emergencyDispatcher');
+const { sendFcmToPairedCaregivers } = require('../services/fcmService');
 const { asyncHandler } = require('../utils/asyncHandler');
 
 const router = express.Router();
@@ -247,10 +248,24 @@ router.post(
     const { lowBatteryThreshold } = getEnv();
     let lowBatteryAlertCreated = false;
     if (batteryPercent < lowBatteryThreshold) {
+      const deliveries = await sendFcmToPairedCaregivers({
+        elderId: elder.elderId,
+        title: '⚠️ تنبيه بطارية طمّني',
+        body: `انخفضت بطارية هاتف ${elder.deviceName} إلى ${Math.round(
+          batteryPercent
+        )}%.`,
+        data: {
+          type: 'LOW_BATTERY',
+          elderId: elder.elderId,
+          batteryPercent: String(Math.round(batteryPercent)),
+        },
+        isEmergency: false,
+      });
       await CaregiverAlert.create({
         elderId: elder.elderId,
         type: 'LOW_BATTERY',
         message: `Elder phone battery dropped to ${Math.round(batteryPercent)}%.`,
+        deliveries,
         createdAt: new Date(),
       });
       lowBatteryAlertCreated = true;

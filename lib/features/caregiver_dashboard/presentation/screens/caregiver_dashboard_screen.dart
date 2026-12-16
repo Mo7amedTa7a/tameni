@@ -84,6 +84,7 @@ class CaregiverDashboardScreen extends ConsumerWidget {
                     children: <Widget>[
                       _LiveHeartbeatCard(
                         engine: engine,
+                        isPushConnected: dash.isPushConnected,
                         l10n: l10n,
                         theme: theme,
                         semantics: semantics,
@@ -311,6 +312,7 @@ class CaregiverDashboardScreen extends ConsumerWidget {
     final nameCtrl = TextEditingController();
     final relationCtrl = TextEditingController();
     final phoneCtrl = TextEditingController();
+    final telegramCtrl = TextEditingController();
     String? errorText;
 
     await showDialog<void>(
@@ -345,6 +347,13 @@ class CaregiverDashboardScreen extends ConsumerWidget {
                         labelText: l10n.caregiverContactPhoneLabel,
                       ),
                     ),
+                    const SizedBox(height: AppDimensions.spaceSm),
+                    TextField(
+                      controller: telegramCtrl,
+                      decoration: InputDecoration(
+                        labelText: l10n.caregiverContactTelegramLabel,
+                      ),
+                    ),
                     if (errorText != null) ...<Widget>[
                       const SizedBox(height: AppDimensions.spaceSm),
                       Text(
@@ -371,13 +380,17 @@ class CaregiverDashboardScreen extends ConsumerWidget {
                             name: nameCtrl.text,
                             relationship: relationCtrl.text,
                             rawPhone: phoneCtrl.text,
+                            telegramUsername: telegramCtrl.text,
                           );
                       if (dialogContext.mounted) {
                         Navigator.of(dialogContext).pop();
                       }
-                    } on FormatException {
+                    } on FormatException catch (ex) {
                       setDialogState(
-                        () => errorText = l10n.caregiverInvalidPhoneError,
+                        () => errorText =
+                            ex.message == 'INVALID_TELEGRAM_USERNAME'
+                                ? l10n.caregiverInvalidTelegramError
+                                : l10n.caregiverInvalidPhoneError,
                       );
                     }
                   },
@@ -393,6 +406,7 @@ class CaregiverDashboardScreen extends ConsumerWidget {
     nameCtrl.dispose();
     relationCtrl.dispose();
     phoneCtrl.dispose();
+    telegramCtrl.dispose();
   }
 }
 
@@ -460,6 +474,7 @@ class _LockedRbacView extends StatelessWidget {
 class _LiveHeartbeatCard extends StatelessWidget {
   const _LiveHeartbeatCard({
     required this.engine,
+    required this.isPushConnected,
     required this.l10n,
     required this.theme,
     required this.semantics,
@@ -467,6 +482,7 @@ class _LiveHeartbeatCard extends StatelessWidget {
   });
 
   final AlarmEngineState engine;
+  final bool isPushConnected;
   final AppLocalizations l10n;
   final ThemeData theme;
   final TameniSemanticColors semantics;
@@ -558,6 +574,19 @@ class _LiveHeartbeatCard extends StatelessWidget {
                     ),
                     onPressed: onSyncNow,
                   ),
+                Chip(
+                  avatar: Icon(
+                    isPushConnected
+                        ? Icons.notifications_active_rounded
+                        : Icons.notifications_paused_rounded,
+                    color: isPushConnected ? semantics.safe : semantics.warning,
+                  ),
+                  label: Text(
+                    isPushConnected
+                        ? l10n.caregiverFcmReadyBadge
+                        : l10n.caregiverFcmPendingSetupBadge,
+                  ),
+                ),
               ],
             ),
             if (heartbeat.isLowBattery) ...<Widget>[
@@ -834,7 +863,11 @@ class _EmergencyContactsCard extends StatelessWidget {
                   contentPadding: EdgeInsetsDirectional.zero,
                   leading: Icon(Icons.phone_rounded, color: semantics.safe),
                   title: Text('${contact.name} (${contact.relationship})'),
-                  subtitle: Text(contact.maskedPhone),
+                  subtitle: Text(
+                    contact.telegramUsername != null
+                        ? '${contact.maskedPhone} • ${contact.telegramUsername}'
+                        : contact.maskedPhone,
+                  ),
                   trailing: IconButton(
                     icon: Icon(
                       Icons.delete_outline_rounded,

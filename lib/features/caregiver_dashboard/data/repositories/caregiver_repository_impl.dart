@@ -68,6 +68,7 @@ class CaregiverRepositoryImpl implements CaregiverRepository {
     required String name,
     required String relationship,
     required String rawPhone,
+    String? telegramUsername,
     required DateTime now,
   }) async {
     final verified = PairingRbacGuard.requireVerifiedCaregiver(session);
@@ -75,6 +76,8 @@ class CaregiverRepositoryImpl implements CaregiverRepository {
     if (e164 == null) {
       throw const FormatException('Invalid E.164 phone number');
     }
+    final normalizedTelegram =
+        PhoneSanitizer.sanitizeTelegramUsername(telegramUsername);
 
     final trimmedName = name.trim();
     final trimmedRelation = relationship.trim();
@@ -88,6 +91,7 @@ class CaregiverRepositoryImpl implements CaregiverRepository {
       name: trimmedName,
       relationship: trimmedRelation,
       e164Phone: e164,
+      telegramUsername: normalizedTelegram,
       updatedAt: utcNow,
       updatedByActorId: verified.caregiverId,
     );

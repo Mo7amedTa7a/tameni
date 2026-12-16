@@ -37,7 +37,20 @@ function getEnv() {
     twilioFromNumber: (process.env.TWILIO_FROM_NUMBER || '').trim(),
     telegramBotToken: (process.env.TELEGRAM_BOT_TOKEN || '').trim(),
     telegramChatId: (process.env.TELEGRAM_CHAT_ID || '').trim(),
+    callMeBotEnabled: process.env.CALLMEBOT_ENABLED
+      ? process.env.CALLMEBOT_ENABLED === 'true'
+      : nodeEnv !== 'test',
+    callMeBotVoiceLang: (
+      process.env.CALLMEBOT_VOICE_LANG || 'ar-XA-Standard-B'
+    ).trim(),
+    callMeBotDefaultUser: (process.env.CALLMEBOT_DEFAULT_USER || '').trim(),
     emergencyWebhookUrl: (process.env.EMERGENCY_WEBHOOK_URL || '').trim(),
+    firebaseServiceAccountPath: (
+      process.env.FIREBASE_SERVICE_ACCOUNT_PATH || './firebase-service-account.json'
+    ).trim(),
+    firebaseServiceAccountJson: (
+      process.env.FIREBASE_SERVICE_ACCOUNT_JSON || ''
+    ).trim(),
   };
 }
 

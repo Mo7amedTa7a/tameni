@@ -3,8 +3,10 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:tameni/core/constants/api_constants.dart';
 import 'package:tameni/core/utils/app_logger.dart';
+import 'package:tameni/features/alarm_engine/data/models/alarm_schedule_config_model.dart';
 import 'package:tameni/features/alarm_engine/data/models/check_in_cycle_model.dart';
 import 'package:tameni/features/alarm_engine/data/models/device_heartbeat_model.dart';
+import 'package:tameni/features/caregiver_dashboard/data/models/emergency_contact_model.dart';
 
 /// Thrown when a cleartext `http://` URL is configured outside safe dev loopback.
 class InsecureTransportException implements Exception {
@@ -24,6 +26,34 @@ class RegisteredElderCredentials {
   });
 
   final String elderId;
+  final String token;
+}
+
+class RemotePairingTokenResponse {
+  const RemotePairingTokenResponse({
+    required this.elderId,
+    required this.otpCode,
+    required this.qrPayload,
+    required this.expiresAt,
+  });
+
+  final String elderId;
+  final String otpCode;
+  final String qrPayload;
+  final DateTime expiresAt;
+}
+
+class RemoteVerifiedCaregiver {
+  const RemoteVerifiedCaregiver({
+    required this.caregiverId,
+    required this.elderId,
+    required this.caregiverName,
+    required this.token,
+  });
+
+  final String caregiverId;
+  final String elderId;
+  final String caregiverName;
   final String token;
 }
 
@@ -189,6 +219,270 @@ class TameniApiClient {
       AppLogger.error(
         _logTag,
         'Failed to send device heartbeat',
+        error: error,
+        stackTrace: stackTrace,
+      );
+      return false;
+    }
+  }
+
+  Future<RemotePairingTokenResponse?> createRemotePairingToken({
+    required String elderToken,
+  }) async {
+    if (!isConfigured) return null;
+
+    try {
+      final response = await _httpClient
+          .post(
+            Uri.parse('$_baseUrl/pairing/tokens'),
+            headers: <String, String>{
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer $elderToken',
+            },
+          )
+          .timeout(ApiConstants.httpTimeout);
+
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        AppLogger.warning(
+          _logTag,
+          'Remote pairing token generation failed: ${response.statusCode}',
+        );
+        return null;
+      }
+
+      final decoded = jsonDecode(response.body) as Map<String, dynamic>;
+      return RemotePairingTokenResponse(
+        elderId: decoded['elderId'] as String,
+        otpCode: decoded['otpCode'] as String,
+        qrPayload: decoded['qrPayload'] as String,
+        expiresAt: DateTime.parse(decoded['expiresAt'] as String).toUtc(),
+      );
+    } catch (error, stackTrace) {
+      AppLogger.error(
+        _logTag,
+        'Failed to generate remote pairing token',
+        error: error,
+        stackTrace: stackTrace,
+      );
+      return null;
+    }
+  }
+
+  Future<({RemoteVerifiedCaregiver? session, int statusCode})>
+      verifyRemotePairingOtp({
+    required String elderId,
+    required String otpCode,
+    required String caregiverName,
+  }) async {
+    if (!isConfigured) {
+      return (session: null, statusCode: 0);
+    }
+
+    try {
+      final response = await _httpClient
+          .post(
+            Uri.parse('$_baseUrl/pairing/verify'),
+            headers: const <String, String>{
+              'Content-Type': 'application/json',
+            },
+            body: jsonEncode(<String, dynamic>{
+              'elderId': elderId,
+              'otpCode': otpCode,
+              'caregiverName': caregiverName,
+            }),
+          )
+          .timeout(ApiConstants.httpTimeout);
+
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        return (session: null, statusCode: response.statusCode);
+      }
+
+      final decoded = jsonDecode(response.body) as Map<String, dynamic>;
+      return (
+        session: RemoteVerifiedCaregiver(
+          caregiverId: decoded['caregiverId'] as String,
+          elderId: decoded['elderId'] as String,
+          caregiverName: decoded['caregiverName'] as String,
+          token: decoded['token'] as String,
+        ),
+        statusCode: response.statusCode,
+      );
+    } catch (error, stackTrace) {
+      AppLogger.error(
+        _logTag,
+        'Failed to verify remote pairing OTP',
+        error: error,
+        stackTrace: stackTrace,
+      );
+      return (session: null, statusCode: 0);
+    }
+  }
+
+  Future<bool> syncRemoteSchedule({
+    required String elderId,
+    required String caregiverToken,
+    required AlarmScheduleConfigModel schedule,
+  }) async {
+    if (!isConfigured) return false;
+
+    try {
+      final response = await _httpClient
+          .put(
+            Uri.parse('$_baseUrl/elders/$elderId/schedule'),
+            headers: <String, String>{
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer $caregiverToken',
+            },
+            body: jsonEncode(<String, dynamic>{
+              'hour': schedule.hour,
+              'minute': schedule.minute,
+              'slots': schedule.slots
+                  .map((s) => <String, int>{'hour': s.hour, 'minute': s.minute})
+                  .toList(growable: false),
+              'timezoneOffsetMinutes': DateTime.now().timeZoneOffset.inMinutes,
+              'isEnabled': schedule.isEnabled,
+              'stage1Minutes': schedule.stage1Minutes,
+              'stage2Minutes': schedule.stage2Minutes,
+              'stage3Minutes': schedule.stage3Minutes,
+            }),
+          )
+          .timeout(ApiConstants.httpTimeout);
+
+      return response.statusCode >= 200 && response.statusCode < 300;
+    } catch (error, stackTrace) {
+      AppLogger.error(
+        _logTag,
+        'Failed to sync schedule with backend',
+        error: error,
+        stackTrace: stackTrace,
+      );
+      return false;
+    }
+  }
+
+  Future<bool> syncRemoteLocationConsent({
+    required String elderId,
+    required String caregiverToken,
+    required bool enabled,
+  }) async {
+    if (!isConfigured) return false;
+
+    try {
+      final response = await _httpClient
+          .put(
+            Uri.parse('$_baseUrl/elders/$elderId/privacy/location-consent'),
+            headers: <String, String>{
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer $caregiverToken',
+            },
+            body: jsonEncode(<String, dynamic>{'enabled': enabled}),
+          )
+          .timeout(ApiConstants.httpTimeout);
+
+      return response.statusCode >= 200 && response.statusCode < 300;
+    } catch (error, stackTrace) {
+      AppLogger.error(
+        _logTag,
+        'Failed to sync location consent with backend',
+        error: error,
+        stackTrace: stackTrace,
+      );
+      return false;
+    }
+  }
+
+  Future<bool> addRemoteEmergencyContact({
+    required String elderId,
+    required String caregiverToken,
+    required EmergencyContactModel contact,
+  }) async {
+    if (!isConfigured) return false;
+
+    try {
+      final response = await _httpClient
+          .post(
+            Uri.parse('$_baseUrl/elders/$elderId/emergency-contacts'),
+            headers: <String, String>{
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer $caregiverToken',
+            },
+            body: jsonEncode(<String, dynamic>{
+              'clientContactId': contact.id,
+              'name': contact.name,
+              'relationship': contact.relationship,
+              'phone': contact.e164Phone,
+              'telegramUsername': ?contact.telegramUsername,
+            }),
+          )
+          .timeout(ApiConstants.httpTimeout);
+
+      return response.statusCode >= 200 && response.statusCode < 300;
+    } catch (error, stackTrace) {
+      AppLogger.error(
+        _logTag,
+        'Failed to sync emergency contact to backend',
+        error: error,
+        stackTrace: stackTrace,
+      );
+      return false;
+    }
+  }
+
+  Future<bool> deleteRemoteEmergencyContact({
+    required String elderId,
+    required String caregiverToken,
+    required String contactId,
+  }) async {
+    if (!isConfigured) return false;
+
+    try {
+      final response = await _httpClient
+          .delete(
+            Uri.parse(
+              '$_baseUrl/elders/$elderId/emergency-contacts/$contactId',
+            ),
+            headers: <String, String>{
+              'Authorization': 'Bearer $caregiverToken',
+            },
+          )
+          .timeout(ApiConstants.httpTimeout);
+
+      return response.statusCode >= 200 && response.statusCode < 300;
+    } catch (error, stackTrace) {
+      AppLogger.error(
+        _logTag,
+        'Failed to delete remote emergency contact',
+        error: error,
+        stackTrace: stackTrace,
+      );
+      return false;
+    }
+  }
+
+  Future<bool> registerCaregiverFcmToken({
+    required String elderId,
+    required String caregiverToken,
+    required String fcmToken,
+  }) async {
+    if (!isConfigured || fcmToken.trim().isEmpty) return false;
+
+    try {
+      final response = await _httpClient
+          .put(
+            Uri.parse('$_baseUrl/elders/$elderId/caregivers/fcm-token'),
+            headers: <String, String>{
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer $caregiverToken',
+            },
+            body: jsonEncode(<String, dynamic>{'fcmToken': fcmToken.trim()}),
+          )
+          .timeout(ApiConstants.httpTimeout);
+
+      return response.statusCode >= 200 && response.statusCode < 300;
+    } catch (error, stackTrace) {
+      AppLogger.error(
+        _logTag,
+        'Failed to register caregiver FCM token',
         error: error,
         stackTrace: stackTrace,
       );

@@ -110,5 +110,9 @@
   "caregiverPreset3x": "3 times daily every 6h (09:00, 15:00, 21:00)",
   "caregiverPreset4x": "4 times daily every 4h (09:00, 13:00, 17:00, 21:00)",
   "caregiverSlotOverlapError": "Cannot add overlapping alarm; leave at least {minutes} minutes between alarms.",
-  "caregiverAutoDispatchNote": "If any check-in expires unanswered, the server automatically calls and messages the contacts below in order."
+  "caregiverAutoDispatchNote": "If any check-in expires unanswered, the server automatically calls and messages the contacts below in order.",
+  "caregiverContactTelegramLabel": "Telegram @username for free voice call (optional)",
+  "caregiverInvalidTelegramError": "Enter a valid Telegram @username or leave blank.",
+  "caregiverFcmReadyBadge": "Firebase Push: Active",
+  "caregiverFcmPendingSetupBadge": "Firebase Push: Awaiting config"
 }

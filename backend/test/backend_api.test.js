@@ -15,6 +15,7 @@ describe('Tameni Express + MongoDB Security & Sync API', () => {
   let app;
 
   before(async () => {
+    process.env.NODE_ENV = 'test';
     process.env.JWT_SECRET = 'tameni-integration-test-secret-32chars';
     process.env.REQUIRE_HTTPS = 'false';
     await connectDatabase(TEST_MONGO_URI);
@@ -398,5 +399,184 @@ describe('Tameni Express + MongoDB Security & Sync API', () => {
       delete process.env.TELEGRAM_BOT_TOKEN;
       delete process.env.TELEGRAM_CHAT_ID;
     }
+  });
+
+  it('dispatches free Arabic Telegram voice calls via CallMeBot using @username or E.164 phone', async () => {
+    const regRes = await request(app)
+      .post('/api/v1/auth/elder/register')
+      .send({ deviceName: 'هاتف الوالد' });
+    const { elderId, token: elderToken } = regRes.body;
+
+    const otpRes = await request(app)
+      .post('/api/v1/pairing/tokens')
+      .set('Authorization', `Bearer ${elderToken}`);
+    const pairRes = await request(app).post('/api/v1/pairing/verify').send({
+      elderId,
+      otpCode: otpRes.body.otpCode,
+      caregiverName: 'محمد',
+    });
+    const caregiverToken = pairRes.body.token;
+
+    // Add 2 contacts: one with @telegramUsername and one with E.164 phone only
+    const c1 = await request(app)
+      .post(`/api/v1/elders/${elderId}/emergency-contacts`)
+      .set('Authorization', `Bearer ${caregiverToken}`)
+      .send({
+        clientContactId: 'ec_local_1',
+        name: 'محمد',
+        relationship: 'الابن',
+        phone: '+201012345678',
+        telegramUsername: 'Mo7amedTa7a',
+      });
+    assert.equal(c1.status, 201);
+    assert.equal(c1.body.telegramUsername, '@Mo7amedTa7a');
+
+    const c2 = await request(app)
+      .post(`/api/v1/elders/${elderId}/emergency-contacts`)
+      .set('Authorization', `Bearer ${caregiverToken}`)
+      .send({
+        clientContactId: 'ec_local_2',
+        name: 'أحمد',
+        relationship: 'الابن',
+        phone: '+201122334455',
+      });
+    assert.equal(c2.status, 201);
+
+    process.env.CALLMEBOT_ENABLED = 'true';
+    const calledUrls = [];
+    const fakeFetch = async (url) => {
+      calledUrls.push(url);
+      if (url.includes('Mo7amedTa7a')) {
+        return { ok: true, status: 200, text: async () => 'Call queued' };
+      }
+      return {
+        ok: true,
+        status: 200,
+        text: async () => 'User is not authorized yet',
+      };
+    };
+
+    try {
+      const { dispatchEmergencyToContacts } = require('../src/services/emergencyDispatcher');
+      const Elder = require('../src/models/Elder');
+      const elder = await Elder.findOne({ elderId }).lean();
+      const deliveries = await dispatchEmergencyToContacts({
+        elder,
+        cycleId: 'cycle-callmebot-test',
+        reason: 'test_callmebot',
+        fetchImpl: fakeFetch,
+      });
+
+      assert.ok(
+        calledUrls.some(
+          (u) =>
+            u.startsWith('https://api.callmebot.com/start.php?') &&
+            u.includes('user=%40Mo7amedTa7a') &&
+            u.includes('lang=ar-XA-Standard-B') &&
+            u.includes('rpt=2') &&
+            u.includes('cc=yes')
+        )
+      );
+      assert.ok(
+        calledUrls.some((u) => u.includes('user=%2B201122334455'))
+      );
+      assert.ok(
+        deliveries.some(
+          (d) =>
+            d.channel === 'callmebot_voice' &&
+            d.maskedRecipient === '+20******5678' &&
+            d.status === 'dispatched'
+        )
+      );
+      assert.ok(
+        deliveries.some(
+          (d) =>
+            d.channel === 'callmebot_voice' &&
+            d.maskedRecipient === '+20******4455' &&
+            d.status === 'unauthorized_must_start_callmebot'
+        )
+      );
+    } finally {
+      delete process.env.CALLMEBOT_ENABLED;
+    }
+  });
+
+  it('registers caregiver FCM tokens with RBAC and sends high-priority FCM push on emergency', async () => {
+    const regRes = await request(app)
+      .post('/api/v1/auth/elder/register')
+      .send({ deviceName: 'جهاز الأم' });
+    const { elderId, token: elderToken } = regRes.body;
+
+    const otpRes = await request(app)
+      .post('/api/v1/pairing/tokens')
+      .set('Authorization', `Bearer ${elderToken}`);
+    const pairRes = await request(app).post('/api/v1/pairing/verify').send({
+      elderId,
+      otpCode: otpRes.body.otpCode,
+      caregiverName: 'سارة',
+    });
+    const caregiverToken = pairRes.body.token;
+
+    // Elder token cannot register caregiver FCM token
+    const forbiddenFcm = await request(app)
+      .put(`/api/v1/elders/${elderId}/caregivers/fcm-token`)
+      .set('Authorization', `Bearer ${elderToken}`)
+      .send({ fcmToken: 'fcm_token_example_1234567890' });
+    assert.equal(forbiddenFcm.status, 403);
+
+    // Verified caregiver registers FCM token
+    const fcmReg = await request(app)
+      .put(`/api/v1/elders/${elderId}/caregivers/fcm-token`)
+      .set('Authorization', `Bearer ${caregiverToken}`)
+      .send({ fcmToken: 'fcm_device_token_abc123456' });
+    assert.equal(fcmReg.status, 200);
+    assert.equal(fcmReg.body.registered, true);
+    assert.equal(fcmReg.body.tokenCount, 1);
+
+    // Audit log masks the token
+    const auditRes = await request(app)
+      .get(`/api/v1/elders/${elderId}/audit-logs`)
+      .set('Authorization', `Bearer ${caregiverToken}`);
+    const fcmAudit = auditRes.body.logs.find(
+      (l) => l.action === 'CAREGIVER_FCM_TOKEN_REGISTERED'
+    );
+    assert.ok(fcmAudit);
+    assert.ok(fcmAudit.summary.includes('fcm_***123456'));
+    assert.ok(!fcmAudit.summary.includes('fcm_device_token_abc123456'));
+
+    // Dispatch emergency with injected FCM messaging spy
+    const sentMessages = [];
+    const messagingSpy = {
+      send: async (msg) => {
+        sentMessages.push(msg);
+        return 'projects/tameni/messages/1';
+      },
+    };
+
+    const { dispatchEmergencyToContacts } = require('../src/services/emergencyDispatcher');
+    const Elder = require('../src/models/Elder');
+    const elder = await Elder.findOne({ elderId }).lean();
+    const deliveries = await dispatchEmergencyToContacts({
+      elder,
+      cycleId: 'cycle-fcm-test',
+      reason: 'fcm_push_test',
+      messagingImpl: messagingSpy,
+    });
+
+    assert.equal(sentMessages.length, 1);
+    assert.equal(sentMessages[0].token, 'fcm_device_token_abc123456');
+    assert.equal(sentMessages[0].android.priority, 'high');
+    assert.equal(
+      sentMessages[0].android.notification.channelId,
+      'tameni_urgent_escalation_channel'
+    );
+    assert.ok(
+      deliveries.some(
+        (d) =>
+          d.channel === 'firebase_fcm' &&
+          d.maskedRecipient === 'fcm_***123456' &&
+          d.status === 'dispatched'
+      )
+    );
   });
 });

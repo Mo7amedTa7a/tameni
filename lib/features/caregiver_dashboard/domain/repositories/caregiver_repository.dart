@@ -21,6 +21,7 @@ abstract interface class CaregiverRepository {
     required String name,
     required String relationship,
     required String rawPhone,
+    String? telegramUsername,
     required DateTime now,
   });
 

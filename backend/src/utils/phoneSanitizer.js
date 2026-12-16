@@ -37,7 +37,26 @@ function maskPhone(phone) {
   )}${trimmed.substring(suffixStart)}`;
 }
 
+const TELEGRAM_USERNAME_REGEX = /^@[A-Za-z0-9_]{3,32}$/;
+
+/**
+ * Normalizes an optional Telegram username (`username` -> `@username`).
+ * Returns null if blank, or `'INVALID'` if non-blank and malformed.
+ */
+function sanitizeTelegramUsername(raw) {
+  if (raw == null || typeof raw !== 'string') {
+    return null;
+  }
+  const trimmed = raw.trim();
+  if (!trimmed) {
+    return null;
+  }
+  const normalized = trimmed.startsWith('@') ? trimmed : `@${trimmed}`;
+  return TELEGRAM_USERNAME_REGEX.test(normalized) ? normalized : 'INVALID';
+}
+
 module.exports = {
   sanitizeToE164,
   maskPhone,
+  sanitizeTelegramUsername,
 };

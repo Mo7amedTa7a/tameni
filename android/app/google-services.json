@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "378825192459",
+    "project_id": "tameni-92e93",
+    "storage_bucket": "tameni-92e93.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:378825192459:android:d9d36408c9d5f8d88c830e",
+        "android_client_info": {
+          "package_name": "com.tameni.app.tameni"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBU0DyC5c8CIE_1_HhvS6gLwa0ozwYQGeg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

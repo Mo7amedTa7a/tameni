@@ -1,18 +1,25 @@
 const express = require('express');
+const mongoose = require('mongoose');
 const { getEnv } = require('../config/env');
 const {
   requireAuth,
   requireVerifiedCaregiver,
 } = require('../middleware/auth');
+const Caregiver = require('../models/Caregiver');
 const CaregiverAlert = require('../models/CaregiverAlert');
 const CheckInCycle = require('../models/CheckInCycle');
 const Elder = require('../models/Elder');
 const EmergencyContact = require('../models/EmergencyContact');
 const SecurityAuditLog = require('../models/SecurityAuditLog');
 const { dispatchEmergencyToContacts } = require('../services/emergencyDispatcher');
+const { maskToken } = require('../services/fcmService');
 const { runWatchdogSweep } = require('../services/serverWatchdog');
 const { asyncHandler } = require('../utils/asyncHandler');
-const { maskPhone, sanitizeToE164 } = require('../utils/phoneSanitizer');
+const {
+  maskPhone,
+  sanitizeTelegramUsername,
+  sanitizeToE164,
+} = require('../utils/phoneSanitizer');
 const { normalizeAndValidateSlots } = require('../utils/scheduleValidator');
 
 const router = express.Router();
@@ -220,9 +227,11 @@ router.get(
     return res.status(200).json({
       contacts: contacts.map((c) => ({
         id: c._id.toString(),
+        clientContactId: c.clientContactId,
         name: c.name,
         relationship: c.relationship,
         maskedPhone: c.maskedPhone,
+        telegramUsername: c.telegramUsername,
         updatedByActorId: c.updatedByActorId,
         updatedAt: c.updatedAt,
       })),
@@ -240,6 +249,14 @@ router.post(
         ? req.body.relationship.trim()
         : '';
     const e164Phone = sanitizeToE164(req.body?.phone);
+    const telegramUsername = sanitizeTelegramUsername(
+      req.body?.telegramUsername
+    );
+    const clientContactId =
+      typeof req.body?.clientContactId === 'string' &&
+      req.body.clientContactId.trim()
+        ? req.body.clientContactId.trim()
+        : null;
 
     if (!name || !relationship) {
       return res.status(400).json({
@@ -255,17 +272,47 @@ router.post(
       });
     }
 
+    if (telegramUsername === 'INVALID') {
+      return res.status(400).json({
+        error: 'INVALID_TELEGRAM_USERNAME',
+        message: 'Telegram username must match @username format.',
+      });
+    }
+
     const maskedPhone = maskPhone(e164Phone);
     const now = new Date();
-    const created = await EmergencyContact.create({
-      elderId: req.params.elderId,
-      name,
-      relationship,
-      e164Phone,
-      maskedPhone,
-      updatedByActorId: req.auth.sub,
-      updatedAt: now,
-    });
+    let created;
+    if (clientContactId) {
+      created = await EmergencyContact.findOneAndUpdate(
+        { elderId: req.params.elderId, clientContactId },
+        {
+          $set: {
+            elderId: req.params.elderId,
+            clientContactId,
+            name,
+            relationship,
+            e164Phone,
+            maskedPhone,
+            telegramUsername,
+            updatedByActorId: req.auth.sub,
+            updatedAt: now,
+          },
+        },
+        { upsert: true, new: true }
+      );
+    } else {
+      created = await EmergencyContact.create({
+        elderId: req.params.elderId,
+        clientContactId: null,
+        name,
+        relationship,
+        e164Phone,
+        maskedPhone,
+        telegramUsername,
+        updatedByActorId: req.auth.sub,
+        updatedAt: now,
+      });
+    }
 
     await SecurityAuditLog.create({
       elderId: req.params.elderId,
@@ -278,10 +325,12 @@ router.post(
 
     return res.status(201).json({
       id: created._id.toString(),
+      clientContactId: created.clientContactId,
       name: created.name,
       relationship: created.relationship,
       e164Phone: created.e164Phone,
       maskedPhone: created.maskedPhone,
+      telegramUsername: created.telegramUsername,
       updatedByActorId: created.updatedByActorId,
       updatedAt: created.updatedAt,
     });
@@ -292,9 +341,14 @@ router.delete(
   '/elders/:elderId/emergency-contacts/:contactId',
   ...caregiverGuard,
   asyncHandler(async (req, res) => {
+    const rawId = req.params.contactId;
+    const orFilters = [{ clientContactId: rawId }];
+    if (mongoose.isValidObjectId(rawId)) {
+      orFilters.push({ _id: rawId });
+    }
     const deleted = await EmergencyContact.findOneAndDelete({
-      _id: req.params.contactId,
       elderId: req.params.elderId,
+      $or: orFilters,
     });
 
     if (!deleted) {
@@ -408,6 +462,48 @@ router.post(
   asyncHandler(async (_req, res) => {
     const result = await runWatchdogSweep();
     return res.status(200).json(result);
+  })
+);
+
+router.put(
+  '/elders/:elderId/caregivers/fcm-token',
+  ...caregiverGuard,
+  asyncHandler(async (req, res) => {
+    const fcmToken =
+      typeof req.body?.fcmToken === 'string' ? req.body.fcmToken.trim() : '';
+    if (fcmToken.length < 10) {
+      return res.status(400).json({
+        error: 'INVALID_FCM_TOKEN',
+        message: 'A valid FCM device registration token is required.',
+      });
+    }
+
+    const updated = await Caregiver.findOneAndUpdate(
+      { caregiverId: req.auth.sub, elderId: req.params.elderId },
+      { $addToSet: { fcmTokens: fcmToken } },
+      { new: true }
+    ).lean();
+
+    if (!updated) {
+      return res.status(404).json({
+        error: 'CAREGIVER_NOT_FOUND',
+        message: 'Verified caregiver profile not found.',
+      });
+    }
+
+    await SecurityAuditLog.create({
+      elderId: req.params.elderId,
+      action: 'CAREGIVER_FCM_TOKEN_REGISTERED',
+      actorId: req.auth.sub,
+      actorRole: 'caregiver',
+      summary: `Registered FCM device token (${maskToken(fcmToken)}).`,
+      timestamp: new Date(),
+    });
+
+    return res.status(200).json({
+      registered: true,
+      tokenCount: (updated.fcmTokens || []).length,
+    });
   })
 );
 

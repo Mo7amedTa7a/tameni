@@ -377,4 +377,19 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get caregiverAutoDispatchNote =>
       'عند انتهاء مراحل أي موعد دون استجابة، يقوم الخادم تلقائياً بالاتصال الهاتفي وإرسال رسائل الطوارئ للأرقام أدناه بالترتيب.';
+
+  @override
+  String get caregiverContactTelegramLabel =>
+      'معرّف تيليجرام للمكالمة الصوتية المجانية (اختياري: @username)';
+
+  @override
+  String get caregiverInvalidTelegramError =>
+      'يرجى كتابة معرّف تيليجرام صحيح مثل @username أو تركه فارغاً.';
+
+  @override
+  String get caregiverFcmReadyBadge => 'إشعارات Firebase: مفعّلة';
+
+  @override
+  String get caregiverFcmPendingSetupBadge =>
+      'إشعارات Firebase: بانتظار ملف الإعداد';
 }

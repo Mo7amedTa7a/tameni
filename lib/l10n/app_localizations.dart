@@ -733,6 +733,30 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'عند انتهاء مراحل أي موعد دون استجابة، يقوم الخادم تلقائياً بالاتصال الهاتفي وإرسال رسائل الطوارئ للأرقام أدناه بالترتيب.'**
   String get caregiverAutoDispatchNote;
+
+  /// No description provided for @caregiverContactTelegramLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'معرّف تيليجرام للمكالمة الصوتية المجانية (اختياري: @username)'**
+  String get caregiverContactTelegramLabel;
+
+  /// No description provided for @caregiverInvalidTelegramError.
+  ///
+  /// In ar, this message translates to:
+  /// **'يرجى كتابة معرّف تيليجرام صحيح مثل @username أو تركه فارغاً.'**
+  String get caregiverInvalidTelegramError;
+
+  /// No description provided for @caregiverFcmReadyBadge.
+  ///
+  /// In ar, this message translates to:
+  /// **'إشعارات Firebase: مفعّلة'**
+  String get caregiverFcmReadyBadge;
+
+  /// No description provided for @caregiverFcmPendingSetupBadge.
+  ///
+  /// In ar, this message translates to:
+  /// **'إشعارات Firebase: بانتظار ملف الإعداد'**
+  String get caregiverFcmPendingSetupBadge;
 }
 
 class _AppLocalizationsDelegate

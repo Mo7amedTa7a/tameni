@@ -378,4 +378,18 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get caregiverAutoDispatchNote =>
       'If any check-in expires unanswered, the server automatically calls and messages the contacts below in order.';
+
+  @override
+  String get caregiverContactTelegramLabel =>
+      'Telegram @username for free voice call (optional)';
+
+  @override
+  String get caregiverInvalidTelegramError =>
+      'Enter a valid Telegram @username or leave blank.';
+
+  @override
+  String get caregiverFcmReadyBadge => 'Firebase Push: Active';
+
+  @override
+  String get caregiverFcmPendingSetupBadge => 'Firebase Push: Awaiting config';
 }

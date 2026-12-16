@@ -7,6 +7,7 @@ class EmergencyContact {
     required this.name,
     required this.relationship,
     required this.e164Phone,
+    this.telegramUsername,
     required this.updatedAt,
     required this.updatedByActorId,
   });
@@ -15,6 +16,7 @@ class EmergencyContact {
   final String name;
   final String relationship;
   final String e164Phone;
+  final String? telegramUsername;
   final DateTime updatedAt;
   final String updatedByActorId;
 
@@ -29,6 +31,7 @@ class EmergencyContact {
         other.name == name &&
         other.relationship == relationship &&
         other.e164Phone == e164Phone &&
+        other.telegramUsername == telegramUsername &&
         other.updatedAt == updatedAt &&
         other.updatedByActorId == updatedByActorId;
   }
@@ -39,6 +42,7 @@ class EmergencyContact {
         name,
         relationship,
         e164Phone,
+        telegramUsername,
         updatedAt,
         updatedByActorId,
       );

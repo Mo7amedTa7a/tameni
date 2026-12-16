@@ -2,6 +2,21 @@
 abstract final class PhoneSanitizer {
   static final RegExp _e164Regex = RegExp(r'^\+[1-9]\d{6,14}$');
   static final RegExp _separatorsRegex = RegExp(r'[\s\-\(\)]');
+  static final RegExp _telegramRegex = RegExp(r'^@[A-Za-z0-9_]{3,32}$');
+
+  /// Normalizes an optional Telegram username (`username` -> `@username`).
+  ///
+  /// Returns `null` if blank; throws [FormatException] if non-blank and invalid.
+  static String? sanitizeTelegramUsername(String? rawUsername) {
+    if (rawUsername == null) return null;
+    final trimmed = rawUsername.trim();
+    if (trimmed.isEmpty) return null;
+    final normalized = trimmed.startsWith('@') ? trimmed : '@$trimmed';
+    if (!_telegramRegex.hasMatch(normalized)) {
+      throw const FormatException('INVALID_TELEGRAM_USERNAME');
+    }
+    return normalized;
+  }
 
   /// Returns `true` if [phone] strictly conforms to E.164 format (e.g. `+201012345678`).
   static bool isValidE164(String phone) => _e164Regex.hasMatch(phone.trim());

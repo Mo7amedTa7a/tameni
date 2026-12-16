@@ -1,6 +1,7 @@
 const { getEnv } = require('../config/env');
 const EmergencyContact = require('../models/EmergencyContact');
 const SecurityAuditLog = require('../models/SecurityAuditLog');
+const { sendFcmToPairedCaregivers } = require('./fcmService');
 
 function escapeXml(str) {
   return String(str)
@@ -22,6 +23,7 @@ async function dispatchEmergencyToContacts({
   reason = 'unacknowledged_escalation',
   emergencyLocation = null,
   fetchImpl = globalThis.fetch,
+  messagingImpl = null,
 }) {
   const env = getEnv();
   const contacts = await EmergencyContact.find({ elderId: elder.elderId })
@@ -174,6 +176,58 @@ async function dispatchEmergencyToContacts({
     }
   }
 
+  // Free Telegram Voice Calls via CallMeBot (works globally including Egypt)
+  if (env.callMeBotEnabled && typeof fetchImpl === 'function') {
+    const callTargets = contacts.map((contact) => ({
+      target: contact.telegramUsername || contact.e164Phone,
+      maskedRecipient: contact.maskedPhone,
+    }));
+
+    if (callTargets.length === 0 && env.callMeBotDefaultUser) {
+      callTargets.push({
+        target: env.callMeBotDefaultUser,
+        maskedRecipient: 'callmebot_default_user',
+      });
+    }
+
+    const voiceText =
+      `تنبيه طوارئ من تطبيق طمني. لم يستجب ${elder.deviceName} لمنبه الاطمئنان اليومي. يرجى الاطمئنان عليه فوراً.`;
+
+    for (const item of callTargets) {
+      const url =
+        `https://api.callmebot.com/start.php?` +
+        `user=${encodeURIComponent(item.target)}` +
+        `&text=${encodeURIComponent(voiceText)}` +
+        `&lang=${encodeURIComponent(env.callMeBotVoiceLang)}` +
+        `&rpt=2&cc=yes`;
+      try {
+        const res = await fetchImpl(url, { method: 'GET' });
+        const bodyText =
+          typeof res.text === 'function' ? await res.text() : '';
+        let status = res.ok ? 'dispatched' : `http_${res.status}`;
+        if (res.ok && /not authorized|error/i.test(bodyText)) {
+          status = 'unauthorized_must_start_callmebot';
+          console.warn(
+            `CallMeBot authorization missing for ${item.maskedRecipient}: ask user to send /start to @CallMeBot_txtbot on Telegram.`
+          );
+        }
+        deliveries.push({
+          channel: 'callmebot_voice',
+          maskedRecipient: item.maskedRecipient,
+          status,
+          timestamp: now,
+        });
+      } catch (_) {
+        deliveries.push({
+          channel: 'callmebot_voice',
+          maskedRecipient: item.maskedRecipient,
+          status: 'network_error',
+          timestamp: now,
+        });
+      }
+    }
+  }
+
   if (env.emergencyWebhookUrl && typeof fetchImpl === 'function') {
     try {
       const hookRes = await fetchImpl(env.emergencyWebhookUrl, {
@@ -208,6 +262,21 @@ async function dispatchEmergencyToContacts({
       });
     }
   }
+
+  const fcmDeliveries = await sendFcmToPairedCaregivers({
+    elderId: elder.elderId,
+    title: '🚨 طوارئ طمّني',
+    body: baseMessage,
+    data: {
+      type: 'ESCALATED_EMERGENCY',
+      elderId: elder.elderId,
+      cycleId: String(cycleId || ''),
+      ...(mapsLink ? { mapsLink } : {}),
+    },
+    isEmergency: true,
+    messagingImpl,
+  });
+  deliveries.push(...fcmDeliveries);
 
   const recipientSummary =
     deliveries.length === 0
