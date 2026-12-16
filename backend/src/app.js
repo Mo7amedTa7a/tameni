@@ -2,6 +2,9 @@ const cors = require('cors');
 const express = require('express');
 const rateLimit = require('express-rate-limit');
 const helmet = require('helmet');
+const mongoose = require('mongoose');
+const { connectDatabase } = require('./config/db');
+const { getEnv } = require('./config/env');
 const { errorHandler } = require('./middleware/errorHandler');
 const { httpsEnforcer } = require('./middleware/httpsEnforcer');
 const authRoutes = require('./routes/authRoutes');
@@ -9,6 +12,41 @@ const caregiverRoutes = require('./routes/caregiverRoutes');
 const checkInRoutes = require('./routes/checkInRoutes');
 const cronRoutes = require('./routes/cronRoutes');
 const pairingRoutes = require('./routes/pairingRoutes');
+
+async function ensureDatabaseConnected(req, res, next) {
+  const isProd =
+    process.env.VERCEL === '1' || process.env.NODE_ENV === 'production';
+
+  if (isProd) {
+    if (!(process.env.MONGODB_URI || '').trim()) {
+      return res.status(500).json({
+        error: 'SERVER_MISCONFIGURED',
+        message: 'MONGODB_URI environment variable is required in production.',
+      });
+    }
+    if (!(process.env.JWT_SECRET || '').trim()) {
+      return res.status(500).json({
+        error: 'SERVER_MISCONFIGURED',
+        message: 'JWT_SECRET environment variable is required in production.',
+      });
+    }
+  }
+
+  if (mongoose.connection.readyState === 1) {
+    return next();
+  }
+
+  try {
+    await connectDatabase(getEnv().mongoUri);
+    return next();
+  } catch (err) {
+    console.error('MongoDB connection error:', err.message);
+    return res.status(503).json({
+      error: 'DATABASE_UNAVAILABLE',
+      message: 'Unable to connect to database.',
+    });
+  }
+}
 
 function createApp() {
   const app = express();
@@ -39,6 +77,7 @@ function createApp() {
     res.status(200).json({ status: 'ok', service: 'tameni-backend' });
   });
 
+  app.use('/api/v1', ensureDatabaseConnected);
   app.use('/api/v1/auth', authRoutes);
   app.use('/api/v1/pairing', pairingRoutes);
   app.use('/api/v1/cron', cronRoutes);
@@ -49,4 +88,7 @@ function createApp() {
   return app;
 }
 
-module.exports = { createApp };
+const defaultApp = createApp();
+defaultApp.createApp = createApp;
+
+module.exports = defaultApp;

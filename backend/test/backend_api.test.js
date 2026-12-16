@@ -622,12 +622,19 @@ describe('Tameni Express + MongoDB Security & Sync API', () => {
       assert.equal(headerRes.status, 200);
       assert.equal(headerRes.body.status, 'ok');
 
-      // 4. Direct Vercel serverless entrypoint execution
-      const vercelHandler = require('../api/index');
-      const serverlessRes = await request(vercelHandler).get('/api/v1/health');
-      assert.equal(serverlessRes.status, 200);
-      assert.equal(serverlessRes.body.status, 'ok');
-      assert.equal(serverlessRes.body.service, 'tameni-backend');
+      // 4. Direct Vercel Express preset & serverless entrypoints execution
+      for (const entryPath of ['../src/app', '../src/server', '../api/index']) {
+        const entryHandler = require(entryPath);
+        const entryRootRes = await request(entryHandler).get('/');
+        assert.equal(entryRootRes.status, 200);
+        assert.equal(entryRootRes.body.status, 'ok');
+        assert.equal(entryRootRes.body.health, '/api/v1/health');
+
+        const entryHealthRes = await request(entryHandler).get('/api/v1/health');
+        assert.equal(entryHealthRes.status, 200);
+        assert.equal(entryHealthRes.body.status, 'ok');
+        assert.equal(entryHealthRes.body.service, 'tameni-backend');
+      }
     } finally {
       if (prevCronSecret === undefined) {
         delete process.env.CRON_SECRET;
