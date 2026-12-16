@@ -1,0 +1,71 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'backend/**'
+      - '**.md'
+  workflow_dispatch:
+    inputs:
+      api_url:
+        description: 'Tameni Backend API URL'
+        required: false
+        default: 'https://tameni-theta.vercel.app/api/v1'
+
+jobs:
+  build-android-apk:
+    name: Build Tameni Release APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Set up Flutter 3.38.6
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.38.6'
+          channel: 'stable'
+          cache: true
+
+      - name: Configure optional Firebase google-services.json
+        env:
+          GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON_BASE64" ]; then
+            echo "$GOOGLE_SERVICES_JSON_BASE64" | base64 --decode > android/app/google-services.json
+            echo "Restored android/app/google-services.json from GitHub Secret."
+          else
+            echo "No GOOGLE_SERVICES_JSON_BASE64 secret set; building without Firebase Android config."
+          fi
+
+      - name: Install dependencies and generate localizations
+        run: |
+          flutter pub get
+          flutter gen-l10n
+
+      - name: Analyze and run Flutter tests
+        run: |
+          flutter analyze
+          flutter test
+
+      - name: Build Android Release APK
+        env:
+          API_URL: ${{ github.event.inputs.api_url || 'https://tameni-theta.vercel.app/api/v1' }}
+        run: |
+          flutter build apk --release --dart-define=TAMENI_API_URL="$API_URL"
+
+      - name: Upload Release APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: tameni-release-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+          retention-days: 30
