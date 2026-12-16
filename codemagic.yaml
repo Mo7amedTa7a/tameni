@@ -4,11 +4,21 @@ workflows:
     instance_type: mac_mini_m2
     max_build_duration: 60
     environment:
-      flutter: stable
+      flutter: 3.38.6
       java: 17
     scripts:
-      - name: Set up Android SDK local.properties
+      - name: Configure JDK 17 and Android SDK local.properties
         script: |
+          JDK_DIR="${JAVA_HOME:-$(/usr/libexec/java_home -v 17 2>/dev/null || true)}"
+          echo "Resolved JDK_DIR=$JDK_DIR"
+          if [ -n "$JDK_DIR" ]; then
+            export JAVA_HOME="$JDK_DIR"
+            export PATH="$JAVA_HOME/bin:$PATH"
+            flutter config --jdk-dir="$JAVA_HOME"
+            echo "org.gradle.java.home=$JAVA_HOME" >> "$CM_BUILD_DIR/android/gradle.properties"
+          fi
+          java -version
+          flutter --version
           echo "sdk.dir=${ANDROID_SDK_ROOT:-$ANDROID_HOME}" > "$CM_BUILD_DIR/android/local.properties"
       - name: Configure optional Firebase google-services.json
         script: |
@@ -24,6 +34,11 @@ workflows:
           flutter gen-l10n
       - name: Build Android Release APK
         script: |
+          JDK_DIR="${JAVA_HOME:-$(/usr/libexec/java_home -v 17 2>/dev/null || true)}"
+          if [ -n "$JDK_DIR" ]; then
+            export JAVA_HOME="$JDK_DIR"
+            export PATH="$JAVA_HOME/bin:$PATH"
+          fi
           flutter build apk --release --dart-define=TAMENI_API_URL=https://tameni-theta.vercel.app/api/v1
     artifacts:
       - build/app/outputs/flutter-apk/*.apk
