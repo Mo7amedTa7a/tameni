@@ -579,4 +579,61 @@ describe('Tameni Express + MongoDB Security & Sync API', () => {
       )
     );
   });
+
+  it('serves root health, protects /api/v1/cron/watchdog with CRON_SECRET, and works via Vercel api/index.js handler', async () => {
+    const prevCronSecret = process.env.CRON_SECRET;
+
+    try {
+      // 1. Root health endpoint
+      const rootRes = await request(app).get('/');
+      assert.equal(rootRes.status, 200);
+      assert.equal(rootRes.body.status, 'ok');
+      assert.equal(rootRes.body.health, '/api/v1/health');
+
+      // 2. Unconfigured CRON_SECRET -> 503
+      delete process.env.CRON_SECRET;
+      const unconfiguredRes = await request(app).get('/api/v1/cron/watchdog');
+      assert.equal(unconfiguredRes.status, 503);
+      assert.equal(unconfiguredRes.body.error, 'CRON_SECRET_NOT_CONFIGURED');
+
+      // 3. Configured CRON_SECRET -> 401 when missing/invalid, 200 when authorized
+      process.env.CRON_SECRET = 'super-secret-cron-token';
+
+      const missingSecretRes = await request(app).get('/api/v1/cron/watchdog');
+      assert.equal(missingSecretRes.status, 401);
+      assert.equal(missingSecretRes.body.error, 'UNAUTHORIZED_CRON');
+
+      const wrongSecretRes = await request(app)
+        .post('/api/v1/cron/watchdog')
+        .set('Authorization', 'Bearer wrong-token');
+      assert.equal(wrongSecretRes.status, 401);
+
+      const bearerRes = await request(app)
+        .get('/api/v1/cron/watchdog')
+        .set('Authorization', 'Bearer super-secret-cron-token');
+      assert.equal(bearerRes.status, 200);
+      assert.equal(bearerRes.body.status, 'ok');
+      assert.equal(typeof bearerRes.body.escalatedCount, 'number');
+      assert.ok(Array.isArray(bearerRes.body.escalatedCycles));
+
+      const headerRes = await request(app)
+        .post('/api/v1/cron/watchdog')
+        .set('x-cron-secret', 'super-secret-cron-token');
+      assert.equal(headerRes.status, 200);
+      assert.equal(headerRes.body.status, 'ok');
+
+      // 4. Direct Vercel serverless entrypoint execution
+      const vercelHandler = require('../api/index');
+      const serverlessRes = await request(vercelHandler).get('/api/v1/health');
+      assert.equal(serverlessRes.status, 200);
+      assert.equal(serverlessRes.body.status, 'ok');
+      assert.equal(serverlessRes.body.service, 'tameni-backend');
+    } finally {
+      if (prevCronSecret === undefined) {
+        delete process.env.CRON_SECRET;
+      } else {
+        process.env.CRON_SECRET = prevCronSecret;
+      }
+    }
+  });
 });

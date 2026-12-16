@@ -3,6 +3,9 @@
   "version": "1.0.0",
   "description": "Secure Express + MongoDB backend for Tameni elder safety check-in & caregiver monitoring",
   "main": "src/server.js",
+  "engines": {
+    "node": ">=18.0.0"
+  },
   "scripts": {
     "start": "node src/server.js",
     "test": "node --test test/backend_api.test.js"

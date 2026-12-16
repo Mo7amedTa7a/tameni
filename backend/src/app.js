@@ -7,6 +7,7 @@ const { httpsEnforcer } = require('./middleware/httpsEnforcer');
 const authRoutes = require('./routes/authRoutes');
 const caregiverRoutes = require('./routes/caregiverRoutes');
 const checkInRoutes = require('./routes/checkInRoutes');
+const cronRoutes = require('./routes/cronRoutes');
 const pairingRoutes = require('./routes/pairingRoutes');
 
 function createApp() {
@@ -17,6 +18,14 @@ function createApp() {
   app.use(helmet());
   app.use(cors());
   app.use(express.json({ limit: '32kb' }));
+
+  app.get('/', (req, res) => {
+    res.status(200).json({
+      status: 'ok',
+      service: 'tameni-backend',
+      health: '/api/v1/health',
+    });
+  });
 
   const apiLimiter = rateLimit({
     windowMs: 60 * 1000,
@@ -32,6 +41,7 @@ function createApp() {
 
   app.use('/api/v1/auth', authRoutes);
   app.use('/api/v1/pairing', pairingRoutes);
+  app.use('/api/v1/cron', cronRoutes);
   app.use('/api/v1', checkInRoutes);
   app.use('/api/v1', caregiverRoutes);
 

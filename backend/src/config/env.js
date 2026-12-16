@@ -32,6 +32,7 @@ function getEnv() {
     lowBatteryThreshold: 15,
     minSlotBufferMinutes: 15,
     watchdogGraceMinutes: Number(process.env.WATCHDOG_GRACE_MINUTES || 2),
+    cronSecret: (process.env.CRON_SECRET || '').trim(),
     twilioAccountSid: (process.env.TWILIO_ACCOUNT_SID || '').trim(),
     twilioAuthToken: (process.env.TWILIO_AUTH_TOKEN || '').trim(),
     twilioFromNumber: (process.env.TWILIO_FROM_NUMBER || '').trim(),
