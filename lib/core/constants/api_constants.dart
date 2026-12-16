@@ -3,7 +3,7 @@ abstract final class ApiConstants {
   /// Optional compile-time backend URL (`--dart-define=TAMENI_API_URL=https://...`).
   static const String defaultApiBaseUrl = String.fromEnvironment(
     'TAMENI_API_URL',
-    defaultValue: '',
+    defaultValue: 'https://tameni-theta.vercel.app/api/v1',
   );
 
   /// Whether loopback HTTP (`localhost`/`127.0.0.1`/`10.0.2.2`) is permitted for local dev.

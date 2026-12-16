@@ -114,6 +114,9 @@ void main() {
         allowLoopbackHttpForDev: true,
       );
       expect(devLoopbackClient.isConfigured, isTrue);
+
+      final defaultProductionClient = TameniApiClient();
+      expect(defaultProductionClient.isConfigured, isTrue);
     });
   });
 

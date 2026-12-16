@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tameni/app.dart';
+import 'package:tameni/core/network/tameni_api_client.dart';
 import 'package:tameni/core/utils/core_providers.dart';
 import 'package:tameni/core/utils/secure_storage_service.dart';
 import 'package:tameni/features/alarm_engine/data/datasources/alarm_schedule_local_data_source.dart';
@@ -131,6 +132,9 @@ void main() {
           alarmFeedbackServiceProvider.overrideWithValue(spyFeedback),
           deviceHeartbeatServiceProvider.overrideWithValue(
             _LowBatteryHeartbeatService(store),
+          ),
+          tameniApiClientProvider.overrideWithValue(
+            TameniApiClient(baseUrl: ''),
           ),
         ],
       );
