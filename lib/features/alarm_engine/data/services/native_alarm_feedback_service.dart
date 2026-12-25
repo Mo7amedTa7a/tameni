@@ -1,9 +1,10 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:tameni/core/utils/app_logger.dart';
+import 'package:tameni/features/alarm_engine/data/services/web_alarm_audio.dart';
 import 'package:tameni/features/alarm_engine/domain/services/alarm_feedback_service.dart';
 
-/// Multi-sensory native Android USAGE_ALARM ringtone + continuous vibration feedback.
+/// Multi-sensory native Android USAGE_ALARM ringtone + Browser Web Audio API alarm feedback.
 class NativeAlarmFeedbackService implements AlarmFeedbackService {
   const NativeAlarmFeedbackService();
 
@@ -22,6 +23,8 @@ class NativeAlarmFeedbackService implements AlarmFeedbackService {
           'playGentleAlarm',
           const <String, dynamic>{'maxDurationMs': 0},
         );
+      } else if (kIsWeb) {
+        webPlayAlarm(urgent: false, maxDurationMs: 0);
       } else {
         await SystemSound.play(SystemSoundType.alert);
       }
@@ -44,6 +47,8 @@ class NativeAlarmFeedbackService implements AlarmFeedbackService {
           'playGentleAlarm',
           const <String, dynamic>{'maxDurationMs': 4000},
         );
+      } else if (kIsWeb) {
+        webPlayAlarm(urgent: false, maxDurationMs: 4000);
       } else {
         await SystemSound.play(SystemSoundType.alert);
       }
@@ -67,6 +72,8 @@ class NativeAlarmFeedbackService implements AlarmFeedbackService {
           'playUrgentAlarm',
           const <String, dynamic>{'maxDurationMs': 0},
         );
+      } else if (kIsWeb) {
+        webPlayAlarm(urgent: true, maxDurationMs: 0);
       } else {
         await SystemSound.play(SystemSoundType.alert);
       }
@@ -85,6 +92,8 @@ class NativeAlarmFeedbackService implements AlarmFeedbackService {
     try {
       if (_isAndroid) {
         await _channel.invokeMethod<bool>('stopAlarm');
+      } else if (kIsWeb) {
+        webStopAlarm();
       }
       await HapticFeedback.selectionClick();
     } catch (error, stackTrace) {
@@ -103,6 +112,8 @@ class NativeAlarmFeedbackService implements AlarmFeedbackService {
       await HapticFeedback.heavyImpact();
       if (_isAndroid) {
         await _channel.invokeMethod<bool>('playConfirmationChime');
+      } else if (kIsWeb) {
+        webPlayConfirmation();
       } else {
         await SystemSound.play(SystemSoundType.click);
       }

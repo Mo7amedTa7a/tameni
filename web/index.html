@@ -29,10 +29,97 @@
   <!-- Favicon -->
   <link rel="icon" type="image/png" href="favicon.png"/>
 
-  <title>tameni</title>
+  <title>طمّني — Tameni</title>
   <link rel="manifest" href="manifest.json">
 </head>
 <body>
+  <script>
+    window.tameniAudio = (function () {
+      let ctx = null;
+      let loopTimer = null;
+      let stopTimer = null;
+      let activeNodes = [];
+
+      function getCtx() {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return null;
+        if (!ctx) ctx = new AudioCtx();
+        if (ctx.state === 'suspended') {
+          ctx.resume().catch(function () {});
+        }
+        return ctx;
+      }
+
+      function clearNodes() {
+        activeNodes.forEach(function (n) {
+          try { n.stop(); } catch (_) {}
+          try { n.disconnect(); } catch (_) {}
+        });
+        activeNodes = [];
+      }
+
+      function stopAlarm() {
+        if (loopTimer) { clearInterval(loopTimer); loopTimer = null; }
+        if (stopTimer) { clearTimeout(stopTimer); stopTimer = null; }
+        clearNodes();
+      }
+
+      function playToneBurst(audioCtx, freq, startOffset, durationSec, peakGain, waveType) {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        const t0 = audioCtx.currentTime + startOffset;
+        osc.type = waveType || 'sine';
+        osc.frequency.setValueAtTime(freq, t0);
+        gain.gain.setValueAtTime(0.0001, t0);
+        gain.gain.exponentialRampToValueAtTime(peakGain, t0 + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t0 + durationSec);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(t0);
+        osc.stop(t0 + durationSec + 0.02);
+        activeNodes.push(osc);
+      }
+
+      function triggerPulse(audioCtx, urgent) {
+        if (urgent) {
+          playToneBurst(audioCtx, 880, 0.00, 0.18, 0.45, 'sawtooth');
+          playToneBurst(audioCtx, 1046.5, 0.20, 0.18, 0.45, 'sawtooth');
+          playToneBurst(audioCtx, 880, 0.40, 0.18, 0.45, 'sawtooth');
+        } else {
+          playToneBurst(audioCtx, 659.25, 0.00, 0.28, 0.35, 'triangle');
+          playToneBurst(audioCtx, 880.00, 0.30, 0.36, 0.35, 'triangle');
+        }
+      }
+
+      function playAlarm(urgent, maxDurationMs) {
+        stopAlarm();
+        const audioCtx = getCtx();
+        if (!audioCtx) return;
+        triggerPulse(audioCtx, Boolean(urgent));
+        loopTimer = setInterval(function () {
+          triggerPulse(audioCtx, Boolean(urgent));
+        }, urgent ? 750 : 1150);
+
+        if (maxDurationMs && maxDurationMs > 0) {
+          stopTimer = setTimeout(stopAlarm, maxDurationMs);
+        }
+      }
+
+      function playConfirmation() {
+        stopAlarm();
+        const audioCtx = getCtx();
+        if (!audioCtx) return;
+        playToneBurst(audioCtx, 523.25, 0.00, 0.14, 0.30, 'sine');
+        playToneBurst(audioCtx, 783.99, 0.14, 0.24, 0.32, 'sine');
+      }
+
+      return {
+        playAlarm: playAlarm,
+        stopAlarm: stopAlarm,
+        playConfirmation: playConfirmation
+      };
+    })();
+  </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>
