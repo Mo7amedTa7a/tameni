@@ -1031,4 +1031,116 @@ describe('Tameni Express + MongoDB Security & Sync API', () => {
       .set('Authorization', `Bearer ${freshToken}`);
     assert.equal(afterDelete.status, 401);
   });
+
+  it('registers & logs in via Egyptian 14-digit National ID (hashed, masked, blocked check) and pairs across two separate phones using OTP-only or National ID', async () => {
+    // 1. Invalid National ID (bad governorate 99) -> 400
+    const badNid = await request(app)
+      .post('/api/v1/auth/register-national-id')
+      .send({
+        fullName: 'الحاج حسن',
+        nationalId: '26505159901234',
+        pin: '123456',
+      });
+    assert.equal(badNid.status, 400);
+
+    // 2. Valid Egyptian National ID (1965-05-15, Cairo 01, odd 13th digit = male) with Arabic digits
+    const regNid = await request(app)
+      .post('/api/v1/auth/register-national-id')
+      .send({
+        fullName: 'الحاج حسن علي',
+        nationalId: '٢٦٥٠٥١٥٠١٠١٢٣٤',
+        pin: '٢٤٦٨١٠',
+        phone: '+201055443322',
+      });
+    assert.equal(regNid.status, 201);
+    assert.equal(regNid.body.nationalIdMasked, '**********1234');
+    assert.equal(regNid.body.profile.gender, 'male');
+    assert.ok(regNid.body.profile.age >= 60);
+    const { elderId, token: elderToken } = regNid.body;
+
+    // Duplicate National ID rejected -> 409
+    const dupNid = await request(app)
+      .post('/api/v1/auth/register-national-id')
+      .send({
+        fullName: 'شخص آخر',
+        nationalId: '26505150101234',
+        pin: '999999',
+      });
+    assert.equal(dupNid.status, 409);
+
+    // Stored DB document has SHA-256 hash, NEVER plaintext 14-digit National ID
+    const Elder = require('../src/models/Elder');
+    const elderDoc = await Elder.findOne({ elderId }).lean();
+    assert.ok(elderDoc.nationalIdHash && elderDoc.nationalIdHash.length === 64);
+    assert.ok(!JSON.stringify(elderDoc).includes('26505150101234'));
+
+    // Login with National ID + wrong PIN -> 401; correct PIN -> 200
+    const badLogin = await request(app)
+      .post('/api/v1/auth/login-national-id')
+      .send({ nationalId: '26505150101234', pin: '000000' });
+    assert.equal(badLogin.status, 401);
+
+    const goodLogin = await request(app)
+      .post('/api/v1/auth/login-national-id')
+      .send({ nationalId: '26505150101234', pin: '246810' });
+    assert.equal(goodLogin.status, 200);
+    assert.equal(goodLogin.body.elderId, elderId);
+
+    // 3. TRUE TWO-PHONE PAIRING: Elder (Phone A) generates OTP, Caregiver (Phone B) pairs with ONLY otpCode + caregiverName (NO elderId!)
+    const otp1Res = await request(app)
+      .post('/api/v1/pairing/tokens')
+      .set('Authorization', `Bearer ${elderToken}`);
+    assert.equal(otp1Res.status, 201);
+
+    const pairOtpOnly = await request(app).post('/api/v1/pairing/verify').send({
+      otpCode: otp1Res.body.otpCode,
+      caregiverName: 'الابن محمد',
+    });
+    assert.equal(pairOtpOnly.status, 200);
+    assert.equal(pairOtpOnly.body.elderId, elderId);
+    assert.equal(pairOtpOnly.body.elderNationalIdMasked, '**********1234');
+    const caregiverToken = pairOtpOnly.body.token;
+
+    // 4. Pair second family member using Elder's National ID + OTP
+    const otp2Res = await request(app)
+      .post('/api/v1/pairing/tokens')
+      .set('Authorization', `Bearer ${elderToken}`);
+    const pairByNid = await request(app).post('/api/v1/pairing/verify').send({
+      elderNationalId: '26505150101234',
+      otpCode: otp2Res.body.otpCode,
+      caregiverName: 'الابنة منى',
+    });
+    assert.equal(pairByNid.status, 200);
+    assert.equal(pairByNid.body.elderId, elderId);
+
+    // 5. Bidirectional sync: Caregiver updates schedule on Phone B -> Elder pulls it on Phone A!
+    const schedUpdate = await request(app)
+      .put(`/api/v1/elders/${elderId}/schedule`)
+      .set('Authorization', `Bearer ${caregiverToken}`)
+      .send({
+        slots: [
+          { hour: 8, minute: 30 },
+          { hour: 20, minute: 30 },
+        ],
+      });
+    assert.equal(schedUpdate.status, 200);
+
+    const elderPull = await request(app)
+      .get(`/api/v1/elders/${elderId}/schedule`)
+      .set('Authorization', `Bearer ${elderToken}`);
+    assert.equal(elderPull.status, 200);
+    assert.equal(elderPull.body.schedule.slots.length, 2);
+    assert.equal(elderPull.body.pairedCaregivers.length, 2);
+
+    // 6. Blocked account returns 403 ACCOUNT_BLOCKED on login
+    await Elder.updateOne(
+      { elderId },
+      { $set: { isBlocked: true, blockedReason: 'مخالفة شروط الاستخدام' } }
+    );
+    const blockedLogin = await request(app)
+      .post('/api/v1/auth/login-national-id')
+      .send({ nationalId: '26505150101234', pin: '246810' });
+    assert.equal(blockedLogin.status, 403);
+    assert.equal(blockedLogin.body.error, 'ACCOUNT_BLOCKED');
+  });
 });

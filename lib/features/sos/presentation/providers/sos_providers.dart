@@ -367,8 +367,9 @@ class SosController extends AsyncNotifier<SosState> {
 
   Future<({String elderId, String token})?> _ensureAnyAuthToken() async {
     final store = ref.read(secureStorageProvider);
-    final elderId = await store.read(key: StorageKeys.elderDeviceId);
     final caregiverToken = await store.read(key: StorageKeys.caregiverAuthToken);
+    final pairedElderId = await store.read(key: StorageKeys.pairedElderId);
+    final elderId = pairedElderId ?? await store.read(key: StorageKeys.elderDeviceId);
     if (elderId != null &&
         elderId.isNotEmpty &&
         caregiverToken != null &&

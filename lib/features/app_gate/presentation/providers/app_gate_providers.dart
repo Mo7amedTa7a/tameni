@@ -48,6 +48,8 @@ class AppGateState {
     required this.biometricLockEnabled,
     required this.biometricHardwareAvailable,
     required this.isCaregiverBiometricUnlocked,
+    this.isAccountBlocked = false,
+    this.blockedReason = '',
   });
 
   const AppGateState.initial()
@@ -57,7 +59,9 @@ class AppGateState {
         statusBypassedOffline = false,
         biometricLockEnabled = false,
         biometricHardwareAvailable = false,
-        isCaregiverBiometricUnlocked = false;
+        isCaregiverBiometricUnlocked = false,
+        isAccountBlocked = false,
+        blockedReason = '';
 
   final ClockDriftStatus clockDrift;
   final bool clockWarningDismissed;
@@ -66,6 +70,8 @@ class AppGateState {
   final bool biometricLockEnabled;
   final bool biometricHardwareAvailable;
   final bool isCaregiverBiometricUnlocked;
+  final bool isAccountBlocked;
+  final String blockedReason;
 
   bool get shouldShowStatusGate =>
       (appStatus.isMaintenanceMode || appStatus.requiresUpdate) &&
@@ -85,6 +91,8 @@ class AppGateState {
     bool? biometricLockEnabled,
     bool? biometricHardwareAvailable,
     bool? isCaregiverBiometricUnlocked,
+    bool? isAccountBlocked,
+    String? blockedReason,
   }) {
     return AppGateState(
       clockDrift: clockDrift ?? this.clockDrift,
@@ -98,6 +106,8 @@ class AppGateState {
           biometricHardwareAvailable ?? this.biometricHardwareAvailable,
       isCaregiverBiometricUnlocked:
           isCaregiverBiometricUnlocked ?? this.isCaregiverBiometricUnlocked,
+      isAccountBlocked: isAccountBlocked ?? this.isAccountBlocked,
+      blockedReason: blockedReason ?? this.blockedReason,
     );
   }
 }
@@ -143,6 +153,9 @@ class AppGateController extends AsyncNotifier<AppGateState> {
     final bioAvailable = results[1] as bool;
     final clockDrift = results[2] as ClockDriftStatus;
     final appStatus = results[3] as AppStatusInfo;
+    final blockedReason = await ref
+        .read(secureStorageProvider)
+        .read(key: StorageKeys.accountBlockedReason);
 
     return AppGateState(
       clockDrift: clockDrift,
@@ -154,6 +167,31 @@ class AppGateController extends AsyncNotifier<AppGateState> {
       isCaregiverBiometricUnlocked: preserveUnlocked
           ? (state.valueOrNull?.isCaregiverBiometricUnlocked ?? false)
           : false,
+      isAccountBlocked: blockedReason != null && blockedReason.isNotEmpty,
+      blockedReason: blockedReason ?? '',
+    );
+  }
+
+  Future<void> setAccountBlocked(String reason) async {
+    final normalized = reason.trim().isEmpty ? 'ACCOUNT_BLOCKED' : reason.trim();
+    await ref.read(secureStorageProvider).write(
+          key: StorageKeys.accountBlockedReason,
+          value: normalized,
+        );
+    final current = state.valueOrNull ?? const AppGateState.initial();
+    state = AsyncData(
+      current.copyWith(isAccountBlocked: true, blockedReason: normalized),
+    );
+  }
+
+  Future<void> clearAccountBlocked() async {
+    await ref
+        .read(secureStorageProvider)
+        .delete(key: StorageKeys.accountBlockedReason);
+    final current = state.valueOrNull;
+    if (current == null) return;
+    state = AsyncData(
+      current.copyWith(isAccountBlocked: false, blockedReason: ''),
     );
   }
 
@@ -218,7 +256,8 @@ class AppGateController extends AsyncNotifier<AppGateState> {
       if (!apiClient.isConfigured) return;
 
       final store = ref.read(secureStorageProvider);
-      final elderId = await store.read(key: StorageKeys.elderDeviceId);
+      final elderId = (await store.read(key: StorageKeys.pairedElderId)) ??
+          (await store.read(key: StorageKeys.elderDeviceId));
       final token = await store.read(key: StorageKeys.caregiverAuthToken);
       if (elderId == null ||
           elderId.isEmpty ||

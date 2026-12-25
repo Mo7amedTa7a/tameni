@@ -11,6 +11,7 @@ const CheckInCycle = require('../models/CheckInCycle');
 const Elder = require('../models/Elder');
 const EmergencyContact = require('../models/EmergencyContact');
 const SecurityAuditLog = require('../models/SecurityAuditLog');
+const SosAlert = require('../models/SosAlert');
 const { dispatchEmergencyToContacts } = require('../services/emergencyDispatcher');
 const { maskToken } = require('../services/fcmService');
 const { runWatchdogSweep } = require('../services/serverWatchdog');
@@ -38,34 +39,56 @@ router.get(
       });
     }
 
-    const [recentCycles, recentAlerts, contacts] = await Promise.all([
-      CheckInCycle.find({ elderId: elder.elderId })
-        .sort({ stageEnteredAt: -1 })
-        .limit(10)
-        .lean(),
-      CaregiverAlert.find({ elderId: elder.elderId })
-        .sort({ createdAt: -1 })
-        .limit(20)
-        .lean(),
-      EmergencyContact.find({ elderId: elder.elderId })
-        .sort({ updatedAt: -1 })
-        .lean(),
-    ]);
+    const now = new Date();
+    const [recentCycles, recentAlerts, contacts, auditLogs, activeSos] =
+      await Promise.all([
+        CheckInCycle.find({ elderId: elder.elderId })
+          .sort({ stageEnteredAt: -1 })
+          .limit(20)
+          .lean(),
+        CaregiverAlert.find({ elderId: elder.elderId })
+          .sort({ createdAt: -1 })
+          .limit(20)
+          .lean(),
+        EmergencyContact.find({ elderId: elder.elderId })
+          .sort({ updatedAt: -1 })
+          .lean(),
+        SecurityAuditLog.find({ elderId: elder.elderId })
+          .sort({ timestamp: -1 })
+          .limit(30)
+          .lean(),
+        SosAlert.findOne({
+          elderId: elder.elderId,
+          status: 'active',
+          expiresAt: { $gt: now },
+        })
+          .sort({ createdAt: -1 })
+          .lean(),
+      ]);
 
     return res.status(200).json({
       elderId: elder.elderId,
       deviceName: elder.deviceName,
+      nationalIdMasked: elder.nationalIdMasked || null,
+      profile: elder.profile || null,
+      isBlocked: Boolean(elder.isBlocked),
+      blockedReason: elder.blockedReason || '',
       schedule: elder.schedule,
       locationConsentEnabled: elder.locationConsentEnabled,
       biometricLockEnabled: Boolean(elder.biometricLockEnabled),
       latestHeartbeat: elder.latestHeartbeat,
+      activeSos,
       recentCycles,
       recentAlerts,
+      auditLogs,
       emergencyContacts: contacts.map((c) => ({
-        id: c._id.toString(),
+        id: c.clientContactId || c._id.toString(),
         name: c.name,
         relationship: c.relationship,
         maskedPhone: c.maskedPhone,
+        telegramUsername: c.telegramUsername,
+        hasPersonalMessage: Boolean(c.personalMessage),
+        updatedByActorId: c.updatedByActorId,
         updatedAt: c.updatedAt,
       })),
     });

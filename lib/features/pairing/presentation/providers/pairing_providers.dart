@@ -1,8 +1,10 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tameni/core/constants/storage_keys.dart';
 import 'package:tameni/core/utils/core_providers.dart';
+import 'package:tameni/core/utils/egyptian_national_id_validator.dart';
 import 'package:tameni/features/alarm_engine/presentation/providers/alarm_engine_providers.dart';
 import 'package:tameni/features/pairing/data/datasources/pairing_local_data_source.dart';
 import 'package:tameni/features/pairing/data/models/paired_session_model.dart';
@@ -31,14 +33,50 @@ class PairingState {
     required this.appMode,
     required this.activeToken,
     required this.pairedSession,
+    this.isTokenSyncedRemotely = true,
+    this.pairedElderName,
+    this.pairedElderNationalIdMasked,
+    this.linkedCaregiverNames = const <String>[],
   });
 
   final AppMode appMode;
   final PairingToken? activeToken;
   final PairedSession? pairedSession;
+  final bool isTokenSyncedRemotely;
+  final String? pairedElderName;
+  final String? pairedElderNationalIdMasked;
+  final List<String> linkedCaregiverNames;
 
   bool get isCaregiverVerified =>
       pairedSession != null && pairedSession!.isVerified;
+
+  PairingState copyWith({
+    AppMode? appMode,
+    PairingToken? activeToken,
+    bool clearActiveToken = false,
+    PairedSession? pairedSession,
+    bool clearPairedSession = false,
+    bool? isTokenSyncedRemotely,
+    String? pairedElderName,
+    bool clearPairedElder = false,
+    String? pairedElderNationalIdMasked,
+    List<String>? linkedCaregiverNames,
+  }) {
+    return PairingState(
+      appMode: appMode ?? this.appMode,
+      activeToken: clearActiveToken ? null : (activeToken ?? this.activeToken),
+      pairedSession:
+          clearPairedSession ? null : (pairedSession ?? this.pairedSession),
+      isTokenSyncedRemotely:
+          isTokenSyncedRemotely ?? this.isTokenSyncedRemotely,
+      pairedElderName:
+          clearPairedElder ? null : (pairedElderName ?? this.pairedElderName),
+      pairedElderNationalIdMasked: clearPairedElder
+          ? null
+          : (pairedElderNationalIdMasked ?? this.pairedElderNationalIdMasked),
+      linkedCaregiverNames: linkedCaregiverNames ?? this.linkedCaregiverNames,
+    );
+  }
 }
 
 final pairingControllerProvider =
@@ -46,7 +84,7 @@ final pairingControllerProvider =
   PairingController.new,
 );
 
-/// Manages cryptographic OTP/QR pairing (local + remote MongoDB) and dual-mode switching.
+/// Manages cryptographic 2-phone OTP/QR/National-ID pairing (local + remote MongoDB) and dual-mode switching.
 class PairingController extends AsyncNotifier<PairingState> {
   @override
   FutureOr<PairingState> build() async {
@@ -55,14 +93,53 @@ class PairingController extends AsyncNotifier<PairingState> {
 
   Future<PairingState> _load() async {
     final repo = ref.read(pairingRepositoryProvider);
+    final store = ref.read(secureStorageProvider);
     final mode = await repo.loadAppMode();
     final token = await repo.loadActiveToken();
     final session = await repo.loadPairedSession();
-    return PairingState(
+    final pairedElderName = await store.read(key: StorageKeys.pairedElderName);
+    final pairedElderNid =
+        await store.read(key: StorageKeys.pairedElderNationalIdMasked);
+
+    final initial = PairingState(
       appMode: mode,
       activeToken: token,
       pairedSession: session,
+      pairedElderName: pairedElderName,
+      pairedElderNationalIdMasked: pairedElderNid,
     );
+
+    if (ref.read(tameniApiClientProvider).isConfigured) {
+      unawaited(refreshLinkedCaregivers());
+    }
+
+    return initial;
+  }
+
+  Future<void> refreshLinkedCaregivers() async {
+    final apiClient = ref.read(tameniApiClientProvider);
+    if (!apiClient.isConfigured) return;
+
+    final token =
+        await ref.read(secureStorageProvider).read(key: StorageKeys.authToken);
+    if (token == null || token.isEmpty) return;
+
+    final list = await apiClient.fetchRemotePairingStatus(authToken: token);
+    final names = list
+        .map((c) => (c['name'] as String? ?? '').trim())
+        .where((n) => n.isNotEmpty)
+        .toList(growable: false);
+
+    final current = state.valueOrNull;
+    if (current != null) {
+      state = AsyncData(current.copyWith(linkedCaregiverNames: names));
+    }
+  }
+
+  void updateLinkedCaregiverNames(List<String> names) {
+    final current = state.valueOrNull;
+    if (current == null) return;
+    state = AsyncData(current.copyWith(linkedCaregiverNames: names));
   }
 
   Future<void> generateNewToken() async {
@@ -72,6 +149,8 @@ class PairingController extends AsyncNotifier<PairingState> {
     final localData = ref.read(pairingLocalDataSourceProvider);
 
     PairingToken? token;
+    var syncedRemotely = !apiClient.isConfigured;
+
     if (apiClient.isConfigured) {
       final elderToken = await _ensureElderRegistered();
       if (elderToken != null) {
@@ -86,6 +165,7 @@ class PairingController extends AsyncNotifier<PairingState> {
             isUsed: false,
           );
           await localData.writeActiveToken(PairingTokenModel.fromDomain(token));
+          syncedRemotely = true;
         }
       }
     }
@@ -94,17 +174,20 @@ class PairingController extends AsyncNotifier<PairingState> {
         await ref.read(pairingRepositoryProvider).generatePairingToken(now: now);
 
     state = AsyncData(
-      PairingState(
-        appMode: current.appMode,
+      current.copyWith(
         activeToken: token,
-        pairedSession: current.pairedSession,
+        isTokenSyncedRemotely: syncedRemotely,
       ),
     );
   }
 
+  /// Verifies a 6-digit OTP across two separate phones (or same phone).
+  /// Works with OTP alone, National ID + OTP, or pasted `tameni://pair?...` QR payload!
   Future<PairedSession> verifyOtp({
     required String otpCode,
     required String caregiverName,
+    String? elderNationalId,
+    String? qrPayload,
   }) async {
     final current = state.valueOrNull ?? await _load();
     final now = ref.read(clockProvider)();
@@ -113,13 +196,35 @@ class PairingController extends AsyncNotifier<PairingState> {
     final store = ref.read(secureStorageProvider);
     final apiClient = ref.read(tameniApiClientProvider);
 
+    final trimmedQr = qrPayload?.trim();
+    var normalizedOtp =
+        EgyptianNationalIdValidator.normalizeArabicDigits(otpCode);
+    final normalizedNid = elderNationalId != null &&
+            elderNationalId.trim().isNotEmpty
+        ? EgyptianNationalIdValidator.normalizeArabicDigits(elderNationalId)
+        : null;
+
+    if (trimmedQr != null &&
+        trimmedQr.contains('tameni://pair') &&
+        normalizedOtp.length != 6) {
+      final parsedUri = Uri.tryParse(trimmedQr);
+      final qrCode = parsedUri?.queryParameters['code'];
+      if (qrCode != null) {
+        normalizedOtp =
+            EgyptianNationalIdValidator.normalizeArabicDigits(qrCode);
+      }
+    }
+
     PairedSession? session;
-    final elderId = await store.read(key: StorageKeys.elderDeviceId);
-    if (apiClient.isConfigured && elderId != null && elderId.isNotEmpty) {
+    String? pairedElderName = current.pairedElderName;
+    String? pairedElderNid = current.pairedElderNationalIdMasked;
+
+    if (apiClient.isConfigured) {
       final result = await apiClient.verifyRemotePairingOtp(
-        elderId: elderId,
-        otpCode: otpCode.trim(),
+        otpCode: normalizedOtp,
         caregiverName: caregiverName.trim(),
+        elderNationalId: normalizedNid,
+        qrPayload: trimmedQr != null && trimmedQr.isNotEmpty ? trimmedQr : null,
       );
 
       if (result.statusCode == 409) {
@@ -128,22 +233,44 @@ class PairingController extends AsyncNotifier<PairingState> {
       if (result.statusCode == 410) {
         throw const PairingCodeExpiredException();
       }
-      if (result.statusCode == 400 || result.statusCode == 401) {
+      if (result.statusCode == 400 ||
+          result.statusCode == 401 ||
+          result.statusCode == 404) {
         throw const PairingCodeInvalidException();
       }
 
       if (result.session != null) {
         final verified = result.session!;
         await store.write(
+          key: StorageKeys.pairedElderId,
+          value: verified.elderId,
+        );
+        pairedElderName = verified.elderDeviceName ?? 'هاتف كبير السن';
+        await store.write(
+          key: StorageKeys.pairedElderName,
+          value: pairedElderName,
+        );
+        pairedElderNid = verified.elderNationalIdMasked;
+        if (pairedElderNid != null && pairedElderNid.isNotEmpty) {
+          await store.write(
+            key: StorageKeys.pairedElderNationalIdMasked,
+            value: pairedElderNid,
+          );
+        } else {
+          await store.delete(key: StorageKeys.pairedElderNationalIdMasked);
+        }
+        await store.write(
           key: StorageKeys.caregiverAuthToken,
           value: verified.token,
         );
+
         final activeLocal = await localData.readActiveToken();
-        if (activeLocal != null && activeLocal.otpCode == otpCode.trim()) {
+        if (activeLocal != null && activeLocal.otpCode == normalizedOtp) {
           await localData.writeActiveToken(
             PairingTokenModel.fromDomain(activeLocal.toDomain().markUsed()),
           );
         }
+
         session = PairedSession(
           sessionId: 'sess_${now.toUtc().millisecondsSinceEpoch}',
           caregiverId: verified.caregiverId,
@@ -154,21 +281,35 @@ class PairingController extends AsyncNotifier<PairingState> {
         await localData.writePairedSession(
           PairedSessionModel.fromDomain(session),
         );
+      } else {
+        // Network failure (statusCode == 0): only allow local fallback if matching same-device token exists
+        final activeLocal = await localData.readActiveToken();
+        if (activeLocal != null && activeLocal.otpCode == normalizedOtp) {
+          session = await repo.verifyAndConsumeOtp(
+            otpCode: normalizedOtp,
+            caregiverName: caregiverName.trim(),
+            now: now,
+          );
+        } else {
+          throw const PairingNetworkException();
+        }
       }
+    } else {
+      session = await repo.verifyAndConsumeOtp(
+        otpCode: normalizedOtp,
+        caregiverName: caregiverName.trim(),
+        now: now,
+      );
     }
 
-    session ??= await repo.verifyAndConsumeOtp(
-      otpCode: otpCode,
-      caregiverName: caregiverName,
-      now: now,
-    );
     final updatedToken = await repo.loadActiveToken();
 
     state = AsyncData(
-      PairingState(
-        appMode: current.appMode,
+      current.copyWith(
         activeToken: updatedToken,
         pairedSession: session,
+        pairedElderName: pairedElderName,
+        pairedElderNationalIdMasked: pairedElderNid,
       ),
     );
     return session;
@@ -177,14 +318,15 @@ class PairingController extends AsyncNotifier<PairingState> {
   Future<void> unpair() async {
     final current = state.valueOrNull ?? await _load();
     await ref.read(pairingRepositoryProvider).unpairSession();
-    await ref
-        .read(secureStorageProvider)
-        .delete(key: StorageKeys.caregiverAuthToken);
+    final store = ref.read(secureStorageProvider);
+    await store.delete(key: StorageKeys.caregiverAuthToken);
+    await store.delete(key: StorageKeys.pairedElderId);
+    await store.delete(key: StorageKeys.pairedElderName);
+    await store.delete(key: StorageKeys.pairedElderNationalIdMasked);
     state = AsyncData(
-      PairingState(
-        appMode: current.appMode,
-        activeToken: current.activeToken,
-        pairedSession: null,
+      current.copyWith(
+        clearPairedSession: true,
+        clearPairedElder: true,
       ),
     );
   }
@@ -192,13 +334,7 @@ class PairingController extends AsyncNotifier<PairingState> {
   Future<void> switchMode(AppMode mode) async {
     final current = state.valueOrNull ?? await _load();
     await ref.read(pairingRepositoryProvider).saveAppMode(mode);
-    state = AsyncData(
-      PairingState(
-        appMode: mode,
-        activeToken: current.activeToken,
-        pairedSession: current.pairedSession,
-      ),
-    );
+    state = AsyncData(current.copyWith(appMode: mode));
   }
 
   Future<String?> _ensureElderRegistered() async {
@@ -212,10 +348,25 @@ class PairingController extends AsyncNotifier<PairingState> {
       return existingToken;
     }
 
+    var preferredDeviceName = 'هاتف كبير السن';
+    final rawProfile = await store.read(key: StorageKeys.userProfileSnapshot);
+    if (rawProfile != null && rawProfile.isNotEmpty) {
+      try {
+        final decoded = jsonDecode(rawProfile) as Map<String, dynamic>;
+        final fullName = (decoded['fullName'] as String? ?? '').trim();
+        final deviceName = (decoded['deviceName'] as String? ?? '').trim();
+        if (fullName.isNotEmpty) {
+          preferredDeviceName = fullName;
+        } else if (deviceName.isNotEmpty) {
+          preferredDeviceName = deviceName;
+        }
+      } catch (_) {}
+    }
+
     final registered = await ref
         .read(tameniApiClientProvider)
         .registerElderDevice(
-          deviceName: 'Tameni Elder Device',
+          deviceName: preferredDeviceName,
           existingElderId: existingId,
         );
     if (registered == null) {

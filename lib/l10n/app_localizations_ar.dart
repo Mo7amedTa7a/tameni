@@ -878,4 +878,154 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get caregiverOpenNearbySosButton => 'الاستغاثة للقريبين (Nearby SOS)';
+
+  @override
+  String get nationalIdScreenTitle => 'التسجيل والدخول بالرقم القومي';
+
+  @override
+  String get nationalIdPrivacyNotice =>
+      'خصوصية مشددة: يتم تشفير الرقم القومي المصري بتجزئة SHA-256 آمنة ولا يُخزّن أو يُعرض أبداً بشكله الكامل.';
+
+  @override
+  String get nationalIdCurrentRegisteredLabel => 'الرقم القومي المسجّل';
+
+  @override
+  String get nationalIdAccountCardSubtitle =>
+      'سجّل بالرقم القومي المصري (14 رقماً) لحفظ حسابك ومواعيدك وربط العائلة بسهولة عبر أكثر من هاتف.';
+
+  @override
+  String get nationalIdOpenScreenButton => 'التسجيل / الدخول بالرقم القومي';
+
+  @override
+  String get nationalIdRegisterTab => 'إنشاء حساب جديد';
+
+  @override
+  String get nationalIdLoginTab => 'تسجيل الدخول';
+
+  @override
+  String get nationalIdFullNameLabel => 'الاسم الكامل';
+
+  @override
+  String get nationalIdFieldLabel => 'الرقم القومي المصري (14 رقماً)';
+
+  @override
+  String get nationalIdFieldHint => 'مثال: 28506150101234';
+
+  @override
+  String nationalIdPreviewAgeGender(int age, String gender) {
+    return 'العمر: $age سنة • النوع: $gender';
+  }
+
+  @override
+  String get nationalIdPinLabel => 'الرقم السري (4 أرقام أو أكثر)';
+
+  @override
+  String get nationalIdPinHint => 'أدخل رقماً سرياً تحفظه لتسجيل الدخول لاحقاً';
+
+  @override
+  String get nationalIdRegisterButton => 'إنشاء الحساب بالرقم القومي';
+
+  @override
+  String get nationalIdLoginButton => 'تسجيل الدخول بالرقم القومي';
+
+  @override
+  String get nationalIdRegisterSuccessMsg =>
+      'تم إنشاء الحساب بالرقم القومي وحفظ بياناتك بنجاح.';
+
+  @override
+  String get nationalIdLoginSuccessMsg =>
+      'تم تسجيل الدخول واستعادة حسابك ومواعيدك بنجاح.';
+
+  @override
+  String get nationalIdErrorNameRequired => 'يرجى إدخال الاسم الكامل أولاً.';
+
+  @override
+  String get nationalIdErrorInvalidId =>
+      'الرقم القومي المصري غير صحيح؛ يجب أن يتكون من 14 رقماً صحيحاً (تاريخ ميلاد ومحافظة).';
+
+  @override
+  String get nationalIdErrorInvalidPin =>
+      'يرجى إدخال رقم سري لا يقل عن 4 أحرف أو أرقام.';
+
+  @override
+  String get nationalIdErrorAlreadyRegistered =>
+      'هذا الرقم القومي مسجّل بالفعل؛ تم تحويلك لتسجيل الدخول.';
+
+  @override
+  String get nationalIdErrorInvalidCredentials =>
+      'الرقم القومي أو الرقم السري غير صحيح.';
+
+  @override
+  String get nationalIdErrorNetwork =>
+      'تعذر الاتصال بالسيرفر حالياً؛ تأكد من الإنترنت وحاول مجدداً.';
+
+  @override
+  String get blockedScreenTitle => 'الحساب موقوف مؤقتاً';
+
+  @override
+  String get blockedScreenHeading => 'تم تعليق هذا الحساب مؤقتاً';
+
+  @override
+  String get blockedScreenDefaultReason =>
+      'تم تقييد الوصول لهذا الحساب لأسباب أمنية. يمكنك التواصل مع الدعم الفني لمراجعة الحالة.';
+
+  @override
+  String pairingMonitoringElderLabel(String elderName) {
+    return 'جاري متابعة: $elderName';
+  }
+
+  @override
+  String get pairingLinkedFamilyTitle => 'أفراد العائلة المرتبطون بهذا الهاتف';
+
+  @override
+  String get pairingOfflineTokenWarning =>
+      'تنبيه: تعذر الاتصال بالسيرفر، هذا الرمز محلي فقط ولن يعمل على هاتف آخر. تأكد من الإنترنت ثم أعد إنشاء الرمز.';
+
+  @override
+  String get pairingOtpCopiedMsg => 'تم نسخ رمز الربط (6 أرقام).';
+
+  @override
+  String get pairingCopyOtpButton => 'نسخ الرمز';
+
+  @override
+  String get pairingQrCopiedMsg => 'تم نسخ رابط QR للربط.';
+
+  @override
+  String get pairingCopyQrLinkButton => 'نسخ رابط QR';
+
+  @override
+  String get pairingTwoPhoneHint =>
+      'على هاتف كبير السن اضغط «إنشاء رمز ربط جديد»، ثم أدخل اسمك والـ 6 أرقام هنا على هاتفك للربط الفوري عبر الإنترنت.';
+
+  @override
+  String get pairingAdvancedOptionsToggle =>
+      'خيارات إضافية (الرقم القومي أو لصق رابط QR)';
+
+  @override
+  String get pairingOptionalElderNidLabel =>
+      'الرقم القومي لكبير السن (اختياري للتحقق الإضافي)';
+
+  @override
+  String get pairingOptionalQrPasteLabel =>
+      'لصق رابط QR (اختياري: tameni://pair?...)';
+
+  @override
+  String get pairingPasteClipboardTooltip => 'لصق من الحافظة';
+
+  @override
+  String get pairingErrorNetwork =>
+      'تعذر الاتصال بالسيرفر لتأكيد الرمز. تأكد من الإنترنت وحاول مرة أخرى.';
+
+  @override
+  String get caregiverRefreshRemoteTooltip => 'تحديث حالة كبير السن من السيرفر';
+
+  @override
+  String caregiverActiveRemoteSosBanner(String elderName) {
+    return 'استغاثة طارئة SOS نشطة الآن من هاتف $elderName!';
+  }
+
+  @override
+  String caregiverLastLiveSyncBadge(String time) {
+    return 'آخر تحديث مباشر: $time';
+  }
 }

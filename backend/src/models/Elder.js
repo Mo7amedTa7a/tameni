@@ -70,6 +70,14 @@ const elderSchema = new mongoose.Schema(
   {
     elderId: { type: String, required: true, unique: true, index: true },
     deviceName: { type: String, required: true, default: 'Elder Device' },
+    nationalIdHash: {
+      type: String,
+      default: null,
+    },
+    nationalIdMasked: { type: String, default: null },
+    passwordHash: { type: String, default: null },
+    isBlocked: { type: Boolean, required: true, default: false },
+    blockedReason: { type: String, default: '' },
     profile: { type: profileSchema, default: () => ({}) },
     schedule: { type: scheduleSchema, default: () => ({}) },
     sosSettings: { type: sosSettingsSchema, default: () => ({}) },
@@ -80,6 +88,14 @@ const elderSchema = new mongoose.Schema(
     lastEmergencyAlertAt: { type: Date, default: null },
   },
   { timestamps: true }
+);
+
+elderSchema.index(
+  { nationalIdHash: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { nationalIdHash: { $type: 'string' } },
+  }
 );
 
 module.exports = mongoose.model('Elder', elderSchema);

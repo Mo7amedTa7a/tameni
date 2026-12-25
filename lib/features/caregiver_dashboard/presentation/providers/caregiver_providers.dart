@@ -6,6 +6,8 @@ import 'package:tameni/core/utils/app_logger.dart';
 import 'package:tameni/core/utils/core_providers.dart';
 import 'package:tameni/features/alarm_engine/data/models/alarm_schedule_config_model.dart';
 import 'package:tameni/features/alarm_engine/domain/entities/alarm_schedule_config.dart';
+import 'package:tameni/features/alarm_engine/domain/entities/device_heartbeat.dart';
+import 'package:tameni/features/alarm_engine/domain/entities/escalation_stage.dart';
 import 'package:tameni/features/alarm_engine/presentation/providers/alarm_engine_providers.dart';
 import 'package:tameni/features/app_gate/presentation/providers/app_gate_providers.dart';
 import 'package:tameni/features/caregiver_dashboard/data/datasources/caregiver_local_data_source.dart';
@@ -37,6 +39,150 @@ final pushNotificationServiceProvider = Provider<PushNotificationService>((ref) 
   return FcmPushNotificationService();
 });
 
+/// Live remote Elder snapshot pulled from MongoDB (`GET /api/v1/elders/:elderId/dashboard`).
+class RemoteElderDashboardSnapshot {
+  const RemoteElderDashboardSnapshot({
+    required this.elderId,
+    required this.deviceName,
+    this.nationalIdMasked,
+    required this.currentStage,
+    this.heartbeat,
+    this.schedule,
+    required this.locationConsentEnabled,
+    required this.contacts,
+    required this.history,
+    required this.auditLogs,
+    this.hasActiveSos = false,
+    this.activeSosStartedAt,
+    required this.lastSyncedAt,
+  });
+
+  factory RemoteElderDashboardSnapshot.fromJson(
+    Map<String, dynamic> json, {
+    required DateTime syncedAt,
+  }) {
+    final recentCycles =
+        (json['recentCycles'] as List<dynamic>? ?? const <dynamic>[])
+            .whereType<Map<String, dynamic>>()
+            .toList(growable: false);
+
+    final latestStage = recentCycles.isNotEmpty
+        ? EscalationStage.fromCode(
+            recentCycles.first['currentStage'] as String? ?? 'IDLE',
+          )
+        : EscalationStage.idle;
+
+    DeviceHeartbeat? heartbeat;
+    final rawHb = json['latestHeartbeat'];
+    if (rawHb is Map<String, dynamic> && rawHb['batteryPercent'] is num) {
+      heartbeat = DeviceHeartbeat(
+        batteryPercent: (rawHb['batteryPercent'] as num).toInt().clamp(0, 100),
+        isOnline: rawHb['isOnline'] != false,
+        recordedAt: rawHb['recordedAt'] is String
+            ? DateTime.parse(rawHb['recordedAt'] as String).toUtc()
+            : syncedAt,
+      );
+    }
+
+    AlarmScheduleConfig? schedule;
+    final rawSchedule = json['schedule'];
+    if (rawSchedule is Map<String, dynamic>) {
+      try {
+        schedule = AlarmScheduleConfigModel.fromJson(rawSchedule).toDomain();
+      } catch (_) {
+        schedule = null;
+      }
+    }
+
+    final rawContacts =
+        (json['emergencyContacts'] as List<dynamic>? ?? const <dynamic>[])
+            .whereType<Map<String, dynamic>>();
+    final contacts = rawContacts.map((c) {
+      final masked = (c['maskedPhone'] as String? ?? '+20******0000').trim();
+      return EmergencyContact(
+        id: (c['id'] as String? ?? '').trim(),
+        name: (c['name'] as String? ?? '').trim(),
+        relationship: (c['relationship'] as String? ?? '').trim(),
+        e164Phone: masked,
+        telegramUsername: c['telegramUsername'] as String?,
+        personalMessage: c['hasPersonalMessage'] == true ? 'saved' : null,
+        updatedAt: c['updatedAt'] is String
+            ? DateTime.parse(c['updatedAt'] as String).toUtc()
+            : syncedAt,
+        updatedByActorId: (c['updatedByActorId'] as String? ?? 'caregiver'),
+      );
+    }).toList(growable: false);
+
+    final history = recentCycles.map((c) {
+      final tsRaw =
+          (c['acknowledgedAt'] ?? c['stageEnteredAt'] ?? c['scheduledAt'])
+              as String?;
+      return CheckInHistoryEntry(
+        cycleId: (c['cycleId'] as String? ?? 'cycle').trim(),
+        finalStage: EscalationStage.fromCode(
+          c['currentStage'] as String? ?? 'IDLE',
+        ),
+        timestamp: tsRaw != null ? DateTime.parse(tsRaw).toUtc() : syncedAt,
+        isSynced: true,
+      );
+    }).toList(growable: false);
+
+    final rawAudit =
+        (json['auditLogs'] as List<dynamic>? ?? const <dynamic>[])
+            .whereType<Map<String, dynamic>>();
+    final auditLogs = rawAudit.map((a) {
+      return SecurityAuditLog(
+        id: (a['_id']?.toString() ??
+                'audit_${syncedAt.millisecondsSinceEpoch}')
+            .trim(),
+        action: (a['action'] as String? ?? 'EVENT').trim(),
+        actorId: (a['actorId'] as String? ?? 'system').trim(),
+        summary: (a['summary'] as String? ?? '').trim(),
+        timestamp: a['timestamp'] is String
+            ? DateTime.parse(a['timestamp'] as String).toUtc()
+            : syncedAt,
+      );
+    }).toList(growable: false);
+
+    final rawSos = json['activeSos'];
+    final hasActiveSos = rawSos is Map<String, dynamic>;
+    final activeSosStartedAt =
+        hasActiveSos && rawSos['startedAt'] is String
+            ? DateTime.parse(rawSos['startedAt'] as String).toUtc()
+            : null;
+
+    return RemoteElderDashboardSnapshot(
+      elderId: (json['elderId'] as String? ?? '').trim(),
+      deviceName: (json['deviceName'] as String? ?? 'هاتف كبير السن').trim(),
+      nationalIdMasked: json['nationalIdMasked'] as String?,
+      currentStage: latestStage,
+      heartbeat: heartbeat,
+      schedule: schedule,
+      locationConsentEnabled: json['locationConsentEnabled'] == true,
+      contacts: contacts,
+      history: history,
+      auditLogs: auditLogs,
+      hasActiveSos: hasActiveSos,
+      activeSosStartedAt: activeSosStartedAt,
+      lastSyncedAt: syncedAt,
+    );
+  }
+
+  final String elderId;
+  final String deviceName;
+  final String? nationalIdMasked;
+  final EscalationStage currentStage;
+  final DeviceHeartbeat? heartbeat;
+  final AlarmScheduleConfig? schedule;
+  final bool locationConsentEnabled;
+  final List<EmergencyContact> contacts;
+  final List<CheckInHistoryEntry> history;
+  final List<SecurityAuditLog> auditLogs;
+  final bool hasActiveSos;
+  final DateTime? activeSosStartedAt;
+  final DateTime lastSyncedAt;
+}
+
 class CaregiverDashboardState {
   const CaregiverDashboardState({
     required this.isAuthorized,
@@ -45,6 +191,8 @@ class CaregiverDashboardState {
     required this.history,
     required this.locationConsent,
     this.isPushConnected = false,
+    this.remoteSnapshot,
+    this.isMonitoringRemoteElder = false,
   });
 
   const CaregiverDashboardState.locked()
@@ -53,7 +201,9 @@ class CaregiverDashboardState {
         auditLogs = const <SecurityAuditLog>[],
         history = const <CheckInHistoryEntry>[],
         locationConsent = false,
-        isPushConnected = false;
+        isPushConnected = false,
+        remoteSnapshot = null,
+        isMonitoringRemoteElder = false;
 
   final bool isAuthorized;
   final List<EmergencyContact> contacts;
@@ -61,6 +211,31 @@ class CaregiverDashboardState {
   final List<CheckInHistoryEntry> history;
   final bool locationConsent;
   final bool isPushConnected;
+  final RemoteElderDashboardSnapshot? remoteSnapshot;
+  final bool isMonitoringRemoteElder;
+
+  CaregiverDashboardState copyWith({
+    bool? isAuthorized,
+    List<EmergencyContact>? contacts,
+    List<SecurityAuditLog>? auditLogs,
+    List<CheckInHistoryEntry>? history,
+    bool? locationConsent,
+    bool? isPushConnected,
+    RemoteElderDashboardSnapshot? remoteSnapshot,
+    bool? isMonitoringRemoteElder,
+  }) {
+    return CaregiverDashboardState(
+      isAuthorized: isAuthorized ?? this.isAuthorized,
+      contacts: contacts ?? this.contacts,
+      auditLogs: auditLogs ?? this.auditLogs,
+      history: history ?? this.history,
+      locationConsent: locationConsent ?? this.locationConsent,
+      isPushConnected: isPushConnected ?? this.isPushConnected,
+      remoteSnapshot: remoteSnapshot ?? this.remoteSnapshot,
+      isMonitoringRemoteElder:
+          isMonitoringRemoteElder ?? this.isMonitoringRemoteElder,
+    );
+  }
 }
 
 final caregiverDashboardProvider = AsyncNotifierProvider<
@@ -68,7 +243,7 @@ final caregiverDashboardProvider = AsyncNotifierProvider<
   CaregiverDashboardController.new,
 );
 
-/// RBAC-guarded controller for Caregiver Dashboard actions, remote sync, and audit logs.
+/// RBAC-guarded controller for Caregiver Dashboard actions, live 2-phone pull, remote sync, and audit logs.
 class CaregiverDashboardController
     extends AsyncNotifier<CaregiverDashboardState> {
   static const String _logTag = 'CaregiverDashboardCtrl';
@@ -82,15 +257,36 @@ class CaregiverDashboardController
     }
 
     final repo = ref.read(caregiverRepositoryProvider);
-    final contacts = await repo.loadEmergencyContacts(session: session);
-    final logs = await repo.loadAuditLogs(session: session);
-    final history = await repo.loadCheckInHistory(session: session);
-    final consent = await repo.loadLocationConsent();
-    final existingPushToken = await ref
-        .read(secureStorageProvider)
-        .read(key: StorageKeys.registeredFcmToken);
+    final store = ref.read(secureStorageProvider);
+    var contacts = await repo.loadEmergencyContacts(session: session);
+    var logs = await repo.loadAuditLogs(session: session);
+    var history = await repo.loadCheckInHistory(session: session);
+    var consent = await repo.loadLocationConsent();
+    final existingPushToken =
+        await store.read(key: StorageKeys.registeredFcmToken);
 
-    unawaited(_syncAllLocalSettingsToRemote(contacts: contacts, consent: consent));
+    final creds = await _readCaregiverCredentials();
+    final ownElderId = await store.read(key: StorageKeys.elderDeviceId);
+    final isMonitoringRemote =
+        creds != null && (ownElderId == null || creds.elderId != ownElderId);
+
+    RemoteElderDashboardSnapshot? remoteSnapshot;
+    if (creds != null) {
+      remoteSnapshot = await _fetchRemoteSnapshot(creds);
+      if (remoteSnapshot != null) {
+        consent = remoteSnapshot.locationConsentEnabled;
+        if (remoteSnapshot.contacts.isNotEmpty || isMonitoringRemote) {
+          contacts = remoteSnapshot.contacts;
+        }
+        if (remoteSnapshot.history.isNotEmpty || isMonitoringRemote) {
+          history = remoteSnapshot.history;
+        }
+        if (remoteSnapshot.auditLogs.isNotEmpty || isMonitoringRemote) {
+          logs = remoteSnapshot.auditLogs;
+        }
+      }
+    }
+
     unawaited(_registerPushTokenSafely());
 
     return CaregiverDashboardState(
@@ -101,6 +297,55 @@ class CaregiverDashboardController
       locationConsent: consent,
       isPushConnected:
           existingPushToken != null && existingPushToken.isNotEmpty,
+      remoteSnapshot: remoteSnapshot,
+      isMonitoringRemoteElder: isMonitoringRemote,
+    );
+  }
+
+  /// Pulls live updates from the paired Elder's MongoDB state without flickering the UI.
+  Future<void> refreshRemoteDashboard() async {
+    final current = state.valueOrNull;
+    if (current == null || !current.isAuthorized) return;
+
+    final creds = await _readCaregiverCredentials();
+    if (creds == null) return;
+
+    final remoteSnapshot = await _fetchRemoteSnapshot(creds);
+    if (remoteSnapshot == null) return;
+
+    state = AsyncData(
+      current.copyWith(
+        remoteSnapshot: remoteSnapshot,
+        locationConsent: remoteSnapshot.locationConsentEnabled,
+        contacts: (remoteSnapshot.contacts.isNotEmpty ||
+                current.isMonitoringRemoteElder)
+            ? remoteSnapshot.contacts
+            : current.contacts,
+        history: (remoteSnapshot.history.isNotEmpty ||
+                current.isMonitoringRemoteElder)
+            ? remoteSnapshot.history
+            : current.history,
+        auditLogs: (remoteSnapshot.auditLogs.isNotEmpty ||
+                current.isMonitoringRemoteElder)
+            ? remoteSnapshot.auditLogs
+            : current.auditLogs,
+      ),
+    );
+  }
+
+  Future<RemoteElderDashboardSnapshot?> _fetchRemoteSnapshot(
+    ({String elderId, String token}) creds,
+  ) async {
+    final raw = await ref
+        .read(tameniApiClientProvider)
+        .fetchRemoteCaregiverDashboard(
+          elderId: creds.elderId,
+          caregiverToken: creds.token,
+        );
+    if (raw == null) return null;
+    return RemoteElderDashboardSnapshot.fromJson(
+      raw,
+      syncedAt: ref.read(clockProvider)().toUtc(),
     );
   }
 
@@ -125,16 +370,7 @@ class CaregiverDashboardController
 
       final current = state.valueOrNull;
       if (current != null && !current.isPushConnected) {
-        state = AsyncData(
-          CaregiverDashboardState(
-            isAuthorized: current.isAuthorized,
-            contacts: current.contacts,
-            auditLogs: current.auditLogs,
-            history: current.history,
-            locationConsent: current.locationConsent,
-            isPushConnected: true,
-          ),
-        );
+        state = AsyncData(current.copyWith(isPushConnected: true));
       }
     } catch (error, stackTrace) {
       AppLogger.error(
@@ -157,9 +393,17 @@ class CaregiverDashboardController
           schedule: newSchedule,
           now: now,
         );
-    await ref.read(alarmEngineProvider.notifier).applyUpdatedSchedule(updated);
-    unawaited(_pushScheduleRemote(updated));
-    ref.invalidateSelf();
+
+    final isRemoteOnly = state.valueOrNull?.isMonitoringRemoteElder ?? false;
+    if (!isRemoteOnly) {
+      await ref.read(alarmEngineProvider.notifier).applyUpdatedSchedule(updated);
+    }
+
+    await _pushScheduleRemote(updated);
+    await refreshRemoteDashboard();
+    if (!isRemoteOnly) {
+      ref.invalidateSelf();
+    }
   }
 
   Future<void> addEmergencyContact({
@@ -183,7 +427,8 @@ class CaregiverDashboardController
           personalMessage: personalMessage,
           now: now,
         );
-    unawaited(_pushContactRemote(created));
+    await _pushContactRemote(created);
+    await refreshRemoteDashboard();
     ref.invalidateSelf();
   }
 
@@ -196,7 +441,8 @@ class CaregiverDashboardController
           contactId: contactId,
           now: now,
         );
-    unawaited(_deleteContactRemote(contactId));
+    await _deleteContactRemote(contactId);
+    await refreshRemoteDashboard();
     ref.invalidateSelf();
   }
 
@@ -209,7 +455,8 @@ class CaregiverDashboardController
           enabled: enabled,
           now: now,
         );
-    unawaited(_pushLocationConsentRemote(enabled));
+    await _pushLocationConsentRemote(enabled);
+    await refreshRemoteDashboard();
     ref.invalidateSelf();
   }
 
@@ -231,7 +478,8 @@ class CaregiverDashboardController
     if (!apiClient.isConfigured) return null;
 
     final store = ref.read(secureStorageProvider);
-    final elderId = await store.read(key: StorageKeys.elderDeviceId);
+    final elderId = (await store.read(key: StorageKeys.pairedElderId)) ??
+        (await store.read(key: StorageKeys.elderDeviceId));
     final token = await store.read(key: StorageKeys.caregiverAuthToken);
     if (elderId == null ||
         elderId.isEmpty ||
@@ -240,44 +488,6 @@ class CaregiverDashboardController
       return null;
     }
     return (elderId: elderId, token: token);
-  }
-
-  Future<void> _syncAllLocalSettingsToRemote({
-    required List<EmergencyContact> contacts,
-    required bool consent,
-  }) async {
-    try {
-      final creds = await _readCaregiverCredentials();
-      if (creds == null) return;
-      final apiClient = ref.read(tameniApiClientProvider);
-      final schedule = ref.read(alarmEngineProvider).valueOrNull?.schedule;
-      if (schedule != null) {
-        await apiClient.syncRemoteSchedule(
-          elderId: creds.elderId,
-          caregiverToken: creds.token,
-          schedule: AlarmScheduleConfigModel.fromDomain(schedule),
-        );
-      }
-      await apiClient.syncRemoteLocationConsent(
-        elderId: creds.elderId,
-        caregiverToken: creds.token,
-        enabled: consent,
-      );
-      for (final contact in contacts) {
-        await apiClient.addRemoteEmergencyContact(
-          elderId: creds.elderId,
-          caregiverToken: creds.token,
-          contact: EmergencyContactModel.fromDomain(contact),
-        );
-      }
-    } catch (error, stackTrace) {
-      AppLogger.error(
-        _logTag,
-        'Background caregiver sync failed safely',
-        error: error,
-        stackTrace: stackTrace,
-      );
-    }
   }
 
   Future<void> _pushScheduleRemote(AlarmScheduleConfig schedule) async {

@@ -103,10 +103,13 @@ class NotificationsController extends AsyncNotifier<NotificationsState> {
 
   Future<NotificationsState> _load() async {
     final store = ref.read(secureStorageProvider);
-    final elderId = await store.read(key: StorageKeys.elderDeviceId);
+    final caregiverToken = await store.read(key: StorageKeys.caregiverAuthToken);
+    final elderId = (caregiverToken != null && caregiverToken.isNotEmpty
+            ? await store.read(key: StorageKeys.pairedElderId)
+            : null) ??
+        await store.read(key: StorageKeys.elderDeviceId);
     final token =
-        (await store.read(key: StorageKeys.caregiverAuthToken)) ??
-            (await store.read(key: StorageKeys.authToken));
+        caregiverToken ?? (await store.read(key: StorageKeys.authToken));
     if (elderId == null ||
         elderId.isEmpty ||
         token == null ||
@@ -136,10 +139,13 @@ class NotificationsController extends AsyncNotifier<NotificationsState> {
 
   Future<void> markAllRead() async {
     final store = ref.read(secureStorageProvider);
-    final elderId = await store.read(key: StorageKeys.elderDeviceId);
+    final caregiverToken = await store.read(key: StorageKeys.caregiverAuthToken);
+    final elderId = (caregiverToken != null && caregiverToken.isNotEmpty
+            ? await store.read(key: StorageKeys.pairedElderId)
+            : null) ??
+        await store.read(key: StorageKeys.elderDeviceId);
     final token =
-        (await store.read(key: StorageKeys.caregiverAuthToken)) ??
-            (await store.read(key: StorageKeys.authToken));
+        caregiverToken ?? (await store.read(key: StorageKeys.authToken));
     if (elderId == null || token == null) return;
 
     await ref.read(tameniApiClientProvider).markNotificationsRead(

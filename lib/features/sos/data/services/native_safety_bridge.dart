@@ -40,4 +40,23 @@ class NativeSafetyBridge {
       return null;
     }
   }
+
+  /// Registers a callback for warm-launch Android widget / lock-screen actions.
+  void listenForActions(void Function(String action) onAction) {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
+      return;
+    }
+    _channel.setMethodCallHandler((call) async {
+      if (call.method == 'onNativeAction' && call.arguments is String) {
+        onAction(call.arguments as String);
+      }
+    });
+  }
+
+  void clearActionListener() {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
+      return;
+    }
+    _channel.setMethodCallHandler(null);
+  }
 }

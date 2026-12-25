@@ -1,21 +1,94 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:tameni/features/account/presentation/providers/account_providers.dart';
 import 'package:tameni/features/alarm_engine/presentation/providers/alarm_engine_providers.dart';
 import 'package:tameni/features/app_gate/presentation/providers/app_gate_providers.dart';
 import 'package:tameni/features/app_gate/presentation/screens/app_status_screen.dart';
 import 'package:tameni/features/app_gate/presentation/screens/biometric_lock_screen.dart';
+import 'package:tameni/features/app_gate/presentation/screens/blocked_screen.dart';
 import 'package:tameni/features/app_gate/presentation/screens/clock_warning_screen.dart';
 import 'package:tameni/features/caregiver_dashboard/presentation/screens/caregiver_dashboard_screen.dart';
 import 'package:tameni/features/elder_home/presentation/screens/elder_home_screen.dart';
 import 'package:tameni/features/pairing/domain/entities/app_mode.dart';
 import 'package:tameni/features/pairing/presentation/providers/pairing_providers.dart';
+import 'package:tameni/features/sos/data/services/native_safety_bridge.dart';
+import 'package:tameni/features/sos/presentation/providers/sos_providers.dart';
+import 'package:tameni/features/sos/presentation/widgets/sos_countdown_sheet.dart';
+import 'package:tameni/l10n/app_localizations.dart';
 
-/// Top-level startup & security gate prioritizing live Elder alarms over every gate.
-class AppGateWrapper extends ConsumerWidget {
+/// Top-level startup & security gate prioritizing live Elder alarms and handling Android widget intents.
+class AppGateWrapper extends ConsumerStatefulWidget {
   const AppGateWrapper({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<AppGateWrapper> createState() => _AppGateWrapperState();
+}
+
+class _AppGateWrapperState extends ConsumerState<AppGateWrapper> {
+  final NativeSafetyBridge _nativeBridge = NativeSafetyBridge();
+  bool _handlingAction = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _nativeBridge.listenForActions(_handleNativeAction);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      unawaited(_consumeInitialAction());
+    });
+  }
+
+  @override
+  void dispose() {
+    _nativeBridge.clearActionListener();
+    super.dispose();
+  }
+
+  Future<void> _consumeInitialAction() async {
+    final action = await _nativeBridge.consumeInitialWidgetAction();
+    if (action != null && mounted) {
+      await _handleNativeAction(action);
+    }
+  }
+
+  Future<void> _handleNativeAction(String action) async {
+    if (!mounted || _handlingAction) return;
+    _handlingAction = true;
+    try {
+      final l10n = AppLocalizations.of(context);
+      if (action == 'quick_checkin') {
+        final engine = ref.read(alarmEngineProvider).valueOrNull;
+        final notifier = ref.read(alarmEngineProvider.notifier);
+        if (engine != null && engine.cycle.currentStage.canBeAcknowledged) {
+          await notifier.confirmSafeFromAlarm();
+        } else {
+          await notifier.confirmSafeProactively();
+        }
+        if (mounted) {
+          ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+            SnackBar(content: Text(l10n.elderCheckInConfirmedSnackbar)),
+          );
+        }
+      } else if (action == 'quick_sos') {
+        final confirmed = await SosCountdownSheet.show(context);
+        if (!confirmed || !mounted) return;
+        final outcome = await ref
+            .read(sosControllerProvider.notifier)
+            .triggerInstantSos(source: 'widget');
+        if (mounted && outcome == SosTriggerOutcome.quotaExceeded) {
+          ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+            SnackBar(content: Text(l10n.sosQuotaExceededMsg)),
+          );
+        }
+      }
+    } finally {
+      _handlingAction = false;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final pairingState = ref.watch(pairingControllerProvider).valueOrNull;
     final activeMode = pairingState?.appMode ?? AppMode.elder;
     final isCaregiverVerified = pairingState?.isCaregiverVerified ?? false;
@@ -31,6 +104,17 @@ class AppGateWrapper extends ConsumerWidget {
 
     final gateState =
         ref.watch(appGateProvider).valueOrNull ?? const AppGateState.initial();
+
+    if (gateState.isAccountBlocked) {
+      return BlockedScreen(
+        reason: gateState.blockedReason,
+        onLogout: () {
+          unawaited(
+            ref.read(accountControllerProvider.notifier).logoutCurrentSession(),
+          );
+        },
+      );
+    }
 
     if (gateState.shouldShowStatusGate) {
       return AppStatusScreen(

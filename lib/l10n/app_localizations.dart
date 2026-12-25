@@ -1629,6 +1629,258 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'الاستغاثة للقريبين (Nearby SOS)'**
   String get caregiverOpenNearbySosButton;
+
+  /// No description provided for @nationalIdScreenTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'التسجيل والدخول بالرقم القومي'**
+  String get nationalIdScreenTitle;
+
+  /// No description provided for @nationalIdPrivacyNotice.
+  ///
+  /// In ar, this message translates to:
+  /// **'خصوصية مشددة: يتم تشفير الرقم القومي المصري بتجزئة SHA-256 آمنة ولا يُخزّن أو يُعرض أبداً بشكله الكامل.'**
+  String get nationalIdPrivacyNotice;
+
+  /// No description provided for @nationalIdCurrentRegisteredLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'الرقم القومي المسجّل'**
+  String get nationalIdCurrentRegisteredLabel;
+
+  /// No description provided for @nationalIdAccountCardSubtitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'سجّل بالرقم القومي المصري (14 رقماً) لحفظ حسابك ومواعيدك وربط العائلة بسهولة عبر أكثر من هاتف.'**
+  String get nationalIdAccountCardSubtitle;
+
+  /// No description provided for @nationalIdOpenScreenButton.
+  ///
+  /// In ar, this message translates to:
+  /// **'التسجيل / الدخول بالرقم القومي'**
+  String get nationalIdOpenScreenButton;
+
+  /// No description provided for @nationalIdRegisterTab.
+  ///
+  /// In ar, this message translates to:
+  /// **'إنشاء حساب جديد'**
+  String get nationalIdRegisterTab;
+
+  /// No description provided for @nationalIdLoginTab.
+  ///
+  /// In ar, this message translates to:
+  /// **'تسجيل الدخول'**
+  String get nationalIdLoginTab;
+
+  /// No description provided for @nationalIdFullNameLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'الاسم الكامل'**
+  String get nationalIdFullNameLabel;
+
+  /// No description provided for @nationalIdFieldLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'الرقم القومي المصري (14 رقماً)'**
+  String get nationalIdFieldLabel;
+
+  /// No description provided for @nationalIdFieldHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'مثال: 28506150101234'**
+  String get nationalIdFieldHint;
+
+  /// No description provided for @nationalIdPreviewAgeGender.
+  ///
+  /// In ar, this message translates to:
+  /// **'العمر: {age} سنة • النوع: {gender}'**
+  String nationalIdPreviewAgeGender(int age, String gender);
+
+  /// No description provided for @nationalIdPinLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'الرقم السري (4 أرقام أو أكثر)'**
+  String get nationalIdPinLabel;
+
+  /// No description provided for @nationalIdPinHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'أدخل رقماً سرياً تحفظه لتسجيل الدخول لاحقاً'**
+  String get nationalIdPinHint;
+
+  /// No description provided for @nationalIdRegisterButton.
+  ///
+  /// In ar, this message translates to:
+  /// **'إنشاء الحساب بالرقم القومي'**
+  String get nationalIdRegisterButton;
+
+  /// No description provided for @nationalIdLoginButton.
+  ///
+  /// In ar, this message translates to:
+  /// **'تسجيل الدخول بالرقم القومي'**
+  String get nationalIdLoginButton;
+
+  /// No description provided for @nationalIdRegisterSuccessMsg.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم إنشاء الحساب بالرقم القومي وحفظ بياناتك بنجاح.'**
+  String get nationalIdRegisterSuccessMsg;
+
+  /// No description provided for @nationalIdLoginSuccessMsg.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم تسجيل الدخول واستعادة حسابك ومواعيدك بنجاح.'**
+  String get nationalIdLoginSuccessMsg;
+
+  /// No description provided for @nationalIdErrorNameRequired.
+  ///
+  /// In ar, this message translates to:
+  /// **'يرجى إدخال الاسم الكامل أولاً.'**
+  String get nationalIdErrorNameRequired;
+
+  /// No description provided for @nationalIdErrorInvalidId.
+  ///
+  /// In ar, this message translates to:
+  /// **'الرقم القومي المصري غير صحيح؛ يجب أن يتكون من 14 رقماً صحيحاً (تاريخ ميلاد ومحافظة).'**
+  String get nationalIdErrorInvalidId;
+
+  /// No description provided for @nationalIdErrorInvalidPin.
+  ///
+  /// In ar, this message translates to:
+  /// **'يرجى إدخال رقم سري لا يقل عن 4 أحرف أو أرقام.'**
+  String get nationalIdErrorInvalidPin;
+
+  /// No description provided for @nationalIdErrorAlreadyRegistered.
+  ///
+  /// In ar, this message translates to:
+  /// **'هذا الرقم القومي مسجّل بالفعل؛ تم تحويلك لتسجيل الدخول.'**
+  String get nationalIdErrorAlreadyRegistered;
+
+  /// No description provided for @nationalIdErrorInvalidCredentials.
+  ///
+  /// In ar, this message translates to:
+  /// **'الرقم القومي أو الرقم السري غير صحيح.'**
+  String get nationalIdErrorInvalidCredentials;
+
+  /// No description provided for @nationalIdErrorNetwork.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذر الاتصال بالسيرفر حالياً؛ تأكد من الإنترنت وحاول مجدداً.'**
+  String get nationalIdErrorNetwork;
+
+  /// No description provided for @blockedScreenTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'الحساب موقوف مؤقتاً'**
+  String get blockedScreenTitle;
+
+  /// No description provided for @blockedScreenHeading.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم تعليق هذا الحساب مؤقتاً'**
+  String get blockedScreenHeading;
+
+  /// No description provided for @blockedScreenDefaultReason.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم تقييد الوصول لهذا الحساب لأسباب أمنية. يمكنك التواصل مع الدعم الفني لمراجعة الحالة.'**
+  String get blockedScreenDefaultReason;
+
+  /// No description provided for @pairingMonitoringElderLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'جاري متابعة: {elderName}'**
+  String pairingMonitoringElderLabel(String elderName);
+
+  /// No description provided for @pairingLinkedFamilyTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'أفراد العائلة المرتبطون بهذا الهاتف'**
+  String get pairingLinkedFamilyTitle;
+
+  /// No description provided for @pairingOfflineTokenWarning.
+  ///
+  /// In ar, this message translates to:
+  /// **'تنبيه: تعذر الاتصال بالسيرفر، هذا الرمز محلي فقط ولن يعمل على هاتف آخر. تأكد من الإنترنت ثم أعد إنشاء الرمز.'**
+  String get pairingOfflineTokenWarning;
+
+  /// No description provided for @pairingOtpCopiedMsg.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم نسخ رمز الربط (6 أرقام).'**
+  String get pairingOtpCopiedMsg;
+
+  /// No description provided for @pairingCopyOtpButton.
+  ///
+  /// In ar, this message translates to:
+  /// **'نسخ الرمز'**
+  String get pairingCopyOtpButton;
+
+  /// No description provided for @pairingQrCopiedMsg.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم نسخ رابط QR للربط.'**
+  String get pairingQrCopiedMsg;
+
+  /// No description provided for @pairingCopyQrLinkButton.
+  ///
+  /// In ar, this message translates to:
+  /// **'نسخ رابط QR'**
+  String get pairingCopyQrLinkButton;
+
+  /// No description provided for @pairingTwoPhoneHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'على هاتف كبير السن اضغط «إنشاء رمز ربط جديد»، ثم أدخل اسمك والـ 6 أرقام هنا على هاتفك للربط الفوري عبر الإنترنت.'**
+  String get pairingTwoPhoneHint;
+
+  /// No description provided for @pairingAdvancedOptionsToggle.
+  ///
+  /// In ar, this message translates to:
+  /// **'خيارات إضافية (الرقم القومي أو لصق رابط QR)'**
+  String get pairingAdvancedOptionsToggle;
+
+  /// No description provided for @pairingOptionalElderNidLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'الرقم القومي لكبير السن (اختياري للتحقق الإضافي)'**
+  String get pairingOptionalElderNidLabel;
+
+  /// No description provided for @pairingOptionalQrPasteLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'لصق رابط QR (اختياري: tameni://pair?...)'**
+  String get pairingOptionalQrPasteLabel;
+
+  /// No description provided for @pairingPasteClipboardTooltip.
+  ///
+  /// In ar, this message translates to:
+  /// **'لصق من الحافظة'**
+  String get pairingPasteClipboardTooltip;
+
+  /// No description provided for @pairingErrorNetwork.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذر الاتصال بالسيرفر لتأكيد الرمز. تأكد من الإنترنت وحاول مرة أخرى.'**
+  String get pairingErrorNetwork;
+
+  /// No description provided for @caregiverRefreshRemoteTooltip.
+  ///
+  /// In ar, this message translates to:
+  /// **'تحديث حالة كبير السن من السيرفر'**
+  String get caregiverRefreshRemoteTooltip;
+
+  /// No description provided for @caregiverActiveRemoteSosBanner.
+  ///
+  /// In ar, this message translates to:
+  /// **'استغاثة طارئة SOS نشطة الآن من هاتف {elderName}!'**
+  String caregiverActiveRemoteSosBanner(String elderName);
+
+  /// No description provided for @caregiverLastLiveSyncBadge.
+  ///
+  /// In ar, this message translates to:
+  /// **'آخر تحديث مباشر: {time}'**
+  String caregiverLastLiveSyncBadge(String time);
 }
 
 class _AppLocalizationsDelegate

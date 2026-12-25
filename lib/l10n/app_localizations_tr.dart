@@ -882,4 +882,151 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get caregiverOpenNearbySosButton => 'Nearby SOS Alerts';
+
+  @override
+  String get nationalIdScreenTitle => 'Ulusal Kimlik ile Kayit ve Giris';
+
+  @override
+  String get nationalIdPrivacyNotice =>
+      'Gizlilik: Ulusal kimlik numarasi SHA-256 ile sifrelenir ve asla acik metin olarak saklanmaz.';
+
+  @override
+  String get nationalIdCurrentRegisteredLabel => 'Kayitli Kimlik Numarasi';
+
+  @override
+  String get nationalIdAccountCardSubtitle =>
+      'Hesabinizi ve aile eslestirmesini cihazlar arasi senkronize etmek icin 14 haneli kimlik ile kaydolun.';
+
+  @override
+  String get nationalIdOpenScreenButton => 'Kimlik ile Kayit / Giris';
+
+  @override
+  String get nationalIdRegisterTab => 'Hesap Olustur';
+
+  @override
+  String get nationalIdLoginTab => 'Giris Yap';
+
+  @override
+  String get nationalIdFullNameLabel => 'Ad Soyad';
+
+  @override
+  String get nationalIdFieldLabel => 'Misir Ulusal Kimlik No (14 hane)';
+
+  @override
+  String get nationalIdFieldHint => 'Ornek: 28506150101234';
+
+  @override
+  String nationalIdPreviewAgeGender(int age, String gender) {
+    return 'Yas: $age • Cinsiyet: $gender';
+  }
+
+  @override
+  String get nationalIdPinLabel => 'Gizli PIN (en az 4 karakter)';
+
+  @override
+  String get nationalIdPinHint => 'Hesabinizi kurtarmak icin PIN girin';
+
+  @override
+  String get nationalIdRegisterButton => 'Hesap Olustur';
+
+  @override
+  String get nationalIdLoginButton => 'Giris Yap';
+
+  @override
+  String get nationalIdRegisterSuccessMsg => 'Hesap basariyla olusturuldu.';
+
+  @override
+  String get nationalIdLoginSuccessMsg =>
+      'Giris yapildi ve profil geri yuklendi.';
+
+  @override
+  String get nationalIdErrorNameRequired => 'Lutfen ad soyad girin.';
+
+  @override
+  String get nationalIdErrorInvalidId => 'Gecersiz 14 haneli kimlik numarasi.';
+
+  @override
+  String get nationalIdErrorInvalidPin => 'PIN en az 4 karakter olmalidir.';
+
+  @override
+  String get nationalIdErrorAlreadyRegistered =>
+      'Bu kimlik zaten kayitli. Giris sekmesine gecildi.';
+
+  @override
+  String get nationalIdErrorInvalidCredentials =>
+      'Kimlik numarasi veya PIN hatali.';
+
+  @override
+  String get nationalIdErrorNetwork =>
+      'Sunucuya ulasilamadi. Internet baglantinizi kontrol edin.';
+
+  @override
+  String get blockedScreenTitle => 'Hesap Askiya Alindi';
+
+  @override
+  String get blockedScreenHeading => 'Bu hesap gecici olarak askiya alindi';
+
+  @override
+  String get blockedScreenDefaultReason =>
+      'Guvenlik nedeniyle erisim kisitlandi. Lutfen destek ile iletisime gecin.';
+
+  @override
+  String pairingMonitoringElderLabel(String elderName) {
+    return 'Takip edilen: $elderName';
+  }
+
+  @override
+  String get pairingLinkedFamilyTitle => 'Bagli Aile Uyeleri';
+
+  @override
+  String get pairingOfflineTokenWarning =>
+      'Uyari: Sunucuya ulasilamadi, kod yalnizca yerel. Interneti kontrol edip yenileyin.';
+
+  @override
+  String get pairingOtpCopiedMsg => '6 haneli kod kopyalandi.';
+
+  @override
+  String get pairingCopyOtpButton => 'Kodu Kopyala';
+
+  @override
+  String get pairingQrCopiedMsg => 'QR baglantisi kopyalandi.';
+
+  @override
+  String get pairingCopyQrLinkButton => 'QR Baglantisini Kopyala';
+
+  @override
+  String get pairingTwoPhoneHint =>
+      'Buyugunuzun telefonunda kodu olusturun, ardindan adinizi ve 6 haneyi buraya girin.';
+
+  @override
+  String get pairingAdvancedOptionsToggle =>
+      'Ek Secenekler (Kimlik No veya QR Baglantisi)';
+
+  @override
+  String get pairingOptionalElderNidLabel =>
+      'Buyugun Kimlik Numarasi (istege bagli)';
+
+  @override
+  String get pairingOptionalQrPasteLabel =>
+      'QR Baglantisi Yapistir (istege bagli)';
+
+  @override
+  String get pairingPasteClipboardTooltip => 'Yapistir';
+
+  @override
+  String get pairingErrorNetwork =>
+      'Kod dogrulamasi icin sunucuya ulasilamadi.';
+
+  @override
+  String get caregiverRefreshRemoteTooltip => 'Durumu sunucudan yenile';
+
+  @override
+  String caregiverActiveRemoteSosBanner(String elderName) {
+    return '$elderName icin AKTIF ACIL SOS!';
+  }
+
+  @override
+  String caregiverLastLiveSyncBadge(String time) {
+    return 'Canli senkron: $time';
+  }
 }

@@ -26,3 +26,9 @@ class UnauthorizedCaregiverActionException extends PairingException {
     super.message = 'Caregiver must be verified and paired for this action',
   ]);
 }
+
+class PairingNetworkException extends PairingException {
+  const PairingNetworkException([
+    super.message = 'Network error while verifying pairing code with server',
+  ]);
+}

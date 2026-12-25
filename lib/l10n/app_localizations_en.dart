@@ -882,4 +882,156 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get caregiverOpenNearbySosButton => 'Nearby SOS Alerts';
+
+  @override
+  String get nationalIdScreenTitle => 'National ID Sign Up & Login';
+
+  @override
+  String get nationalIdPrivacyNotice =>
+      'Strict Privacy: Egyptian National IDs are hashed with SHA-256 and are never stored or shown in plaintext.';
+
+  @override
+  String get nationalIdCurrentRegisteredLabel => 'Registered National ID';
+
+  @override
+  String get nationalIdAccountCardSubtitle =>
+      'Register with your 14-digit Egyptian National ID to sync your profile, schedules, and family pairing across phones.';
+
+  @override
+  String get nationalIdOpenScreenButton => 'Sign Up / Log In with National ID';
+
+  @override
+  String get nationalIdRegisterTab => 'Create Account';
+
+  @override
+  String get nationalIdLoginTab => 'Sign In';
+
+  @override
+  String get nationalIdFullNameLabel => 'Full Name';
+
+  @override
+  String get nationalIdFieldLabel => 'Egyptian National ID (14 digits)';
+
+  @override
+  String get nationalIdFieldHint => 'Example: 28506150101234';
+
+  @override
+  String nationalIdPreviewAgeGender(int age, String gender) {
+    return 'Age: $age yrs • Gender: $gender';
+  }
+
+  @override
+  String get nationalIdPinLabel => 'Secret PIN (4+ characters)';
+
+  @override
+  String get nationalIdPinHint =>
+      'Enter a memorable PIN to recover your account later';
+
+  @override
+  String get nationalIdRegisterButton => 'Create National ID Account';
+
+  @override
+  String get nationalIdLoginButton => 'Sign In with National ID';
+
+  @override
+  String get nationalIdRegisterSuccessMsg =>
+      'Account created securely with your National ID.';
+
+  @override
+  String get nationalIdLoginSuccessMsg =>
+      'Signed in and restored your profile & schedule.';
+
+  @override
+  String get nationalIdErrorNameRequired => 'Please enter your full name.';
+
+  @override
+  String get nationalIdErrorInvalidId =>
+      'Invalid 14-digit Egyptian National ID (check birth date & governorate code).';
+
+  @override
+  String get nationalIdErrorInvalidPin =>
+      'Please enter a PIN of at least 4 characters.';
+
+  @override
+  String get nationalIdErrorAlreadyRegistered =>
+      'This National ID is already registered. Switched to Sign In.';
+
+  @override
+  String get nationalIdErrorInvalidCredentials =>
+      'Incorrect National ID or PIN.';
+
+  @override
+  String get nationalIdErrorNetwork =>
+      'Unable to reach the server right now. Check your internet connection.';
+
+  @override
+  String get blockedScreenTitle => 'Account Suspended';
+
+  @override
+  String get blockedScreenHeading => 'This account is temporarily suspended';
+
+  @override
+  String get blockedScreenDefaultReason =>
+      'Access to this account has been restricted for safety reasons. Please contact Support.';
+
+  @override
+  String pairingMonitoringElderLabel(String elderName) {
+    return 'Monitoring: $elderName';
+  }
+
+  @override
+  String get pairingLinkedFamilyTitle => 'Family Members Paired to This Phone';
+
+  @override
+  String get pairingOfflineTokenWarning =>
+      'Warning: Server unreachable. This code is local-only and will not work on another phone. Check internet and regenerate.';
+
+  @override
+  String get pairingOtpCopiedMsg => '6-digit pairing code copied.';
+
+  @override
+  String get pairingCopyOtpButton => 'Copy Code';
+
+  @override
+  String get pairingQrCopiedMsg => 'Pairing QR link copied.';
+
+  @override
+  String get pairingCopyQrLinkButton => 'Copy QR Link';
+
+  @override
+  String get pairingTwoPhoneHint =>
+      'On the senior\'s phone tap \'Generate New Pairing Code\', then enter your name and the 6 digits here on your phone.';
+
+  @override
+  String get pairingAdvancedOptionsToggle =>
+      'Optional Verification (National ID or QR Link)';
+
+  @override
+  String get pairingOptionalElderNidLabel =>
+      'Senior\'s National ID (optional extra match)';
+
+  @override
+  String get pairingOptionalQrPasteLabel =>
+      'Paste QR Link (optional: tameni://pair?...)';
+
+  @override
+  String get pairingPasteClipboardTooltip => 'Paste from clipboard';
+
+  @override
+  String get pairingErrorNetwork =>
+      'Could not reach server to verify pairing code. Check your internet connection.';
+
+  @override
+  String get caregiverRefreshRemoteTooltip =>
+      'Refresh senior status from server';
+
+  @override
+  String caregiverActiveRemoteSosBanner(String elderName) {
+    return 'ACTIVE EMERGENCY SOS from $elderName right now!';
+  }
+
+  @override
+  String caregiverLastLiveSyncBadge(String time) {
+    return 'Live synced: $time';
+  }
 }

@@ -67,7 +67,15 @@ class ElderHomeScreen extends ConsumerWidget {
 
         final isAcknowledged =
             engine.cycle.currentStage == EscalationStage.acknowledged;
-        final pairedSession = pairingAsync.valueOrNull?.pairedSession;
+        final pairingState = pairingAsync.valueOrNull;
+        final pairedSession = pairingState?.pairedSession;
+        final linkedNames =
+            pairingState?.linkedCaregiverNames ?? const <String>[];
+        final pairedDisplayName = linkedNames.isNotEmpty
+            ? linkedNames.join('، ')
+            : (pairedSession != null && pairedSession.isVerified
+                ? pairedSession.caregiverName
+                : null);
         final currentLocale = Localizations.localeOf(context);
 
         return Scaffold(
@@ -262,10 +270,8 @@ class ElderHomeScreen extends ConsumerWidget {
                           ],
                           const SizedBox(height: AppDimensions.spaceSm),
                           Text(
-                            pairedSession != null && pairedSession.isVerified
-                                ? l10n.elderPairedWithLabel(
-                                    pairedSession.caregiverName,
-                                  )
+                            pairedDisplayName != null
+                                ? l10n.elderPairedWithLabel(pairedDisplayName)
                                 : l10n.elderNotPairedLabel,
                             style: theme.textTheme.bodySmall,
                           ),

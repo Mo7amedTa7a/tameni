@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tameni/core/theme/app_dimensions.dart';
 import 'package:tameni/core/theme/app_theme.dart';
 import 'package:tameni/features/account/presentation/providers/account_providers.dart';
+import 'package:tameni/features/account/presentation/screens/national_id_auth_screen.dart';
 import 'package:tameni/features/extras/presentation/providers/extras_providers.dart';
 import 'package:tameni/l10n/app_localizations.dart';
 
@@ -63,6 +64,62 @@ class _AccountProfileScreenState extends ConsumerState<AccountProfileScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
+                  Card(
+                    color: profile.hasNationalId
+                        ? semantics.safeContainer
+                        : null,
+                    shape: profile.hasNationalId
+                        ? RoundedRectangleBorder(
+                            borderRadius:
+                                BorderRadius.circular(AppDimensions.radiusMd),
+                            side: BorderSide(color: semantics.safeBorder),
+                          )
+                        : null,
+                    child: Padding(
+                      padding: AppDimensions.caregiverCardPadding,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: <Widget>[
+                          Row(
+                            children: <Widget>[
+                              Icon(
+                                Icons.badge_rounded,
+                                color: semantics.safe,
+                              ),
+                              const SizedBox(width: AppDimensions.spaceSm),
+                              Expanded(
+                                child: Text(
+                                  l10n.nationalIdScreenTitle,
+                                  style: theme.textTheme.titleLarge,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: AppDimensions.spaceXs),
+                          Text(
+                            profile.hasNationalId
+                                ? '${l10n.nationalIdCurrentRegisteredLabel}: ${profile.nationalIdMasked}'
+                                : l10n.nationalIdAccountCardSubtitle,
+                            style: theme.textTheme.bodyMedium,
+                          ),
+                          const SizedBox(height: AppDimensions.spaceSm),
+                          OutlinedButton.icon(
+                            onPressed: () {
+                              HapticFeedback.selectionClick().ignore();
+                              Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => const NationalIdAuthScreen(),
+                                ),
+                              );
+                            },
+                            icon: const Icon(Icons.login_rounded),
+                            label: Text(l10n.nationalIdOpenScreenButton),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: AppDimensions.spaceMd),
                   Card(
                     child: Padding(
                       padding: AppDimensions.caregiverCardPadding,

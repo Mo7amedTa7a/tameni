@@ -41,6 +41,23 @@ abstract final class StorageKeys {
   /// Registered backend identifier for this elder device.
   static const String elderDeviceId = 'tameni.security.elder_device_id';
 
+  /// Backend elderId of the senior monitored by this phone in Caregiver Mode.
+  static const String pairedElderId = 'tameni.security.paired_elder_id';
+
+  /// Display name of the senior monitored by this phone in Caregiver Mode.
+  static const String pairedElderName = 'tameni.security.paired_elder_name';
+
+  /// Masked Egyptian National ID of the monitored senior (if registered with NID).
+  static const String pairedElderNationalIdMasked =
+      'tameni.security.paired_elder_national_id_masked';
+
+  /// Masked Egyptian National ID for this account (`**********1234`, never full ID).
+  static const String nationalIdMasked = 'tameni.security.national_id_masked';
+
+  /// Stored block reason if the backend suspended this account.
+  static const String accountBlockedReason =
+      'tameni.security.account_blocked_reason';
+
   /// JWT token issued to a verified paired caregiver session.
   static const String caregiverAuthToken = 'tameni.security.caregiver_auth_token';
 

@@ -2,11 +2,13 @@ import 'dart:async';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:tameni/core/constants/storage_keys.dart';
 import 'package:tameni/core/network/tameni_api_client.dart';
 import 'package:tameni/core/utils/app_logger.dart';
 import 'package:tameni/core/utils/core_providers.dart';
 import 'package:tameni/features/alarm_engine/data/datasources/alarm_schedule_local_data_source.dart';
 import 'package:tameni/features/alarm_engine/data/datasources/check_in_local_data_source.dart';
+import 'package:tameni/features/alarm_engine/data/models/alarm_schedule_config_model.dart';
 import 'package:tameni/features/alarm_engine/data/repositories/check_in_state_repository_impl.dart';
 import 'package:tameni/features/alarm_engine/data/services/device_heartbeat_service.dart';
 import 'package:tameni/features/alarm_engine/data/services/native_alarm_feedback_service.dart';
@@ -21,8 +23,10 @@ import 'package:tameni/features/alarm_engine/domain/repositories/check_in_state_
 import 'package:tameni/features/alarm_engine/domain/services/alarm_feedback_service.dart';
 import 'package:tameni/features/alarm_engine/domain/services/exact_alarm_scheduler.dart';
 import 'package:tameni/features/alarm_engine/domain/services/offline_sync_service.dart';
+import 'package:tameni/features/app_gate/presentation/providers/app_gate_providers.dart';
 import 'package:tameni/features/caregiver_dashboard/domain/entities/check_in_history_entry.dart';
 import 'package:tameni/features/caregiver_dashboard/presentation/providers/caregiver_providers.dart';
+import 'package:tameni/features/pairing/presentation/providers/pairing_providers.dart';
 
 final checkInLocalDataSourceProvider = Provider<CheckInLocalDataSource>((ref) {
   return CheckInLocalDataSource(
@@ -193,6 +197,10 @@ class AlarmEngineNotifier extends AsyncNotifier<AlarmEngineState> {
     final heartbeat = await heartbeatService.captureHeartbeat(now: now);
     final pendingQueue = await checkInRepo.loadPendingSyncQueue();
 
+    if (ref.read(tameniApiClientProvider).isConfigured) {
+      unawaited(pullRemoteScheduleAndStatus());
+    }
+
     return AlarmEngineState(
       cycle: cycle,
       schedule: schedule,
@@ -200,6 +208,69 @@ class AlarmEngineNotifier extends AsyncNotifier<AlarmEngineState> {
       heartbeat: heartbeat,
       pendingSyncCount: pendingQueue.length,
     );
+  }
+
+  /// Pulls Caregiver-updated schedule, consent, block status, and paired caregivers from backend.
+  Future<void> pullRemoteScheduleAndStatus() async {
+    try {
+      final apiClient = ref.read(tameniApiClientProvider);
+      if (!apiClient.isConfigured) return;
+
+      final store = ref.read(secureStorageProvider);
+      final elderId = await store.read(key: StorageKeys.elderDeviceId);
+      final token = await store.read(key: StorageKeys.authToken);
+      if (elderId == null ||
+          elderId.isEmpty ||
+          token == null ||
+          token.isEmpty) {
+        return;
+      }
+
+      final remote = await apiClient.fetchRemoteElderSchedule(
+        elderId: elderId,
+        elderToken: token,
+      );
+      if (remote == null) return;
+
+      if (remote['isBlocked'] == true) {
+        final reason = (remote['blockedReason'] as String? ?? '').trim();
+        await ref.read(appGateProvider.notifier).setAccountBlocked(reason);
+      }
+
+      final rawCaregivers =
+          remote['pairedCaregivers'] as List<dynamic>? ?? const <dynamic>[];
+      final names = rawCaregivers
+          .whereType<Map<String, dynamic>>()
+          .map((c) => (c['name'] as String? ?? '').trim())
+          .where((n) => n.isNotEmpty)
+          .toList(growable: false);
+      if (names.isNotEmpty) {
+        ref
+            .read(pairingControllerProvider.notifier)
+            .updateLinkedCaregiverNames(names);
+      }
+
+      final rawSchedule = remote['schedule'];
+      if (rawSchedule is Map<String, dynamic>) {
+        final remoteModel = AlarmScheduleConfigModel.fromJson(rawSchedule);
+        final remoteDomain = remoteModel.toDomain();
+        final currentLocal = state.valueOrNull?.schedule;
+        if (currentLocal == null ||
+            remoteDomain.updatedAt.isAfter(currentLocal.updatedAt)) {
+          await ref
+              .read(alarmScheduleLocalDataSourceProvider)
+              .writeSchedule(remoteDomain);
+          await applyUpdatedSchedule(remoteDomain);
+        }
+      }
+    } catch (error, stackTrace) {
+      AppLogger.error(
+        _logTag,
+        'Pulling remote schedule on Elder phone failed safely',
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
   }
 
   Future<void> refreshAndReconcile() async {
@@ -434,6 +505,9 @@ class AlarmEngineNotifier extends AsyncNotifier<AlarmEngineState> {
           pendingSyncCount: summary.remainingPendingCount,
         ),
       );
+    }
+    if (summary.isConfigured) {
+      unawaited(pullRemoteScheduleAndStatus());
     }
     return summary;
   }

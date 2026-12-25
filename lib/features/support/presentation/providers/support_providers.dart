@@ -73,9 +73,16 @@ class SupportController extends AsyncNotifier<List<SupportTicketItem>> {
 
   Future<({String elderId, String token})?> _resolveCreds() async {
     final store = ref.read(secureStorageProvider);
+    final caregiverToken = await store.read(key: StorageKeys.caregiverAuthToken);
+    final pairedElderId = await store.read(key: StorageKeys.pairedElderId);
+    if (caregiverToken != null &&
+        caregiverToken.isNotEmpty &&
+        pairedElderId != null &&
+        pairedElderId.isNotEmpty) {
+      return (elderId: pairedElderId, token: caregiverToken);
+    }
     final elderId = await store.read(key: StorageKeys.elderDeviceId);
-    final token = (await store.read(key: StorageKeys.caregiverAuthToken)) ??
-        (await store.read(key: StorageKeys.authToken));
+    final token = caregiverToken ?? (await store.read(key: StorageKeys.authToken));
     if (elderId != null &&
         elderId.isNotEmpty &&
         token != null &&

@@ -227,9 +227,13 @@ class _DonationsScreenState extends ConsumerState<DonationsScreen> {
     setState(() => _submitting = true);
     try {
       final store = ref.read(secureStorageProvider);
-      var elderId = await store.read(key: StorageKeys.elderDeviceId);
-      var token = (await store.read(key: StorageKeys.caregiverAuthToken)) ??
-          (await store.read(key: StorageKeys.authToken));
+      final caregiverToken =
+          await store.read(key: StorageKeys.caregiverAuthToken);
+      var elderId = (caregiverToken != null && caregiverToken.isNotEmpty
+              ? await store.read(key: StorageKeys.pairedElderId)
+              : null) ??
+          await store.read(key: StorageKeys.elderDeviceId);
+      var token = caregiverToken ?? (await store.read(key: StorageKeys.authToken));
       if (elderId == null || token == null) {
         final reg = await ref
             .read(tameniApiClientProvider)

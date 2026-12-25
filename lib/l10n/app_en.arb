@@ -270,5 +270,72 @@
   "caregiverOpenOnboardingButton": "Interactive Guide",
   "caregiverOpenPrivacyButton": "Privacy Policy & Terms",
   "caregiverOpenNotificationsButton": "Notifications Log",
-  "caregiverOpenNearbySosButton": "Nearby SOS Alerts"
+  "caregiverOpenNearbySosButton": "Nearby SOS Alerts",
+
+  "nationalIdScreenTitle": "National ID Sign Up & Login",
+  "nationalIdPrivacyNotice": "Strict Privacy: Egyptian National IDs are hashed with SHA-256 and are never stored or shown in plaintext.",
+  "nationalIdCurrentRegisteredLabel": "Registered National ID",
+  "nationalIdAccountCardSubtitle": "Register with your 14-digit Egyptian National ID to sync your profile, schedules, and family pairing across phones.",
+  "nationalIdOpenScreenButton": "Sign Up / Log In with National ID",
+  "nationalIdRegisterTab": "Create Account",
+  "nationalIdLoginTab": "Sign In",
+  "nationalIdFullNameLabel": "Full Name",
+  "nationalIdFieldLabel": "Egyptian National ID (14 digits)",
+  "nationalIdFieldHint": "Example: 28506150101234",
+  "nationalIdPreviewAgeGender": "Age: {age} yrs • Gender: {gender}",
+  "@nationalIdPreviewAgeGender": {
+    "placeholders": {
+      "age": { "type": "int" },
+      "gender": { "type": "String" }
+    }
+  },
+  "nationalIdPinLabel": "Secret PIN (4+ characters)",
+  "nationalIdPinHint": "Enter a memorable PIN to recover your account later",
+  "nationalIdRegisterButton": "Create National ID Account",
+  "nationalIdLoginButton": "Sign In with National ID",
+  "nationalIdRegisterSuccessMsg": "Account created securely with your National ID.",
+  "nationalIdLoginSuccessMsg": "Signed in and restored your profile & schedule.",
+  "nationalIdErrorNameRequired": "Please enter your full name.",
+  "nationalIdErrorInvalidId": "Invalid 14-digit Egyptian National ID (check birth date & governorate code).",
+  "nationalIdErrorInvalidPin": "Please enter a PIN of at least 4 characters.",
+  "nationalIdErrorAlreadyRegistered": "This National ID is already registered. Switched to Sign In.",
+  "nationalIdErrorInvalidCredentials": "Incorrect National ID or PIN.",
+  "nationalIdErrorNetwork": "Unable to reach the server right now. Check your internet connection.",
+
+  "blockedScreenTitle": "Account Suspended",
+  "blockedScreenHeading": "This account is temporarily suspended",
+  "blockedScreenDefaultReason": "Access to this account has been restricted for safety reasons. Please contact Support.",
+
+  "pairingMonitoringElderLabel": "Monitoring: {elderName}",
+  "@pairingMonitoringElderLabel": {
+    "placeholders": {
+      "elderName": { "type": "String" }
+    }
+  },
+  "pairingLinkedFamilyTitle": "Family Members Paired to This Phone",
+  "pairingOfflineTokenWarning": "Warning: Server unreachable. This code is local-only and will not work on another phone. Check internet and regenerate.",
+  "pairingOtpCopiedMsg": "6-digit pairing code copied.",
+  "pairingCopyOtpButton": "Copy Code",
+  "pairingQrCopiedMsg": "Pairing QR link copied.",
+  "pairingCopyQrLinkButton": "Copy QR Link",
+  "pairingTwoPhoneHint": "On the senior's phone tap 'Generate New Pairing Code', then enter your name and the 6 digits here on your phone.",
+  "pairingAdvancedOptionsToggle": "Optional Verification (National ID or QR Link)",
+  "pairingOptionalElderNidLabel": "Senior's National ID (optional extra match)",
+  "pairingOptionalQrPasteLabel": "Paste QR Link (optional: tameni://pair?...)",
+  "pairingPasteClipboardTooltip": "Paste from clipboard",
+  "pairingErrorNetwork": "Could not reach server to verify pairing code. Check your internet connection.",
+
+  "caregiverRefreshRemoteTooltip": "Refresh senior status from server",
+  "caregiverActiveRemoteSosBanner": "ACTIVE EMERGENCY SOS from {elderName} right now!",
+  "@caregiverActiveRemoteSosBanner": {
+    "placeholders": {
+      "elderName": { "type": "String" }
+    }
+  },
+  "caregiverLastLiveSyncBadge": "Live synced: {time}",
+  "@caregiverLastLiveSyncBadge": {
+    "placeholders": {
+      "time": { "type": "String" }
+    }
+  }
 }

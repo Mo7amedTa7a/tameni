@@ -49,12 +49,48 @@ class RemoteVerifiedCaregiver {
     required this.elderId,
     required this.caregiverName,
     required this.token,
+    this.elderDeviceName,
+    this.elderNationalIdMasked,
   });
 
   final String caregiverId;
   final String elderId;
   final String caregiverName;
   final String token;
+  final String? elderDeviceName;
+  final String? elderNationalIdMasked;
+}
+
+class NationalIdAuthResult {
+  const NationalIdAuthResult({
+    required this.statusCode,
+    this.elderId,
+    this.deviceName,
+    this.token,
+    this.nationalIdMasked,
+    this.profile,
+    this.schedule,
+    this.isBlocked = false,
+    this.blockedReason = '',
+    this.errorCode,
+  });
+
+  final int statusCode;
+  final String? elderId;
+  final String? deviceName;
+  final String? token;
+  final String? nationalIdMasked;
+  final Map<String, dynamic>? profile;
+  final Map<String, dynamic>? schedule;
+  final bool isBlocked;
+  final String blockedReason;
+  final String? errorCode;
+
+  bool get isSuccess =>
+      statusCode >= 200 &&
+      statusCode < 300 &&
+      elderId != null &&
+      token != null;
 }
 
 class ServerPingResponse {
@@ -295,7 +331,9 @@ class TameniApiClient {
 
   Future<({RemoteVerifiedCaregiver? session, int statusCode})>
       verifyRemotePairingOtp({
-    required String elderId,
+    String? elderId,
+    String? elderNationalId,
+    String? qrPayload,
     required String otpCode,
     required String caregiverName,
   }) async {
@@ -304,17 +342,27 @@ class TameniApiClient {
     }
 
     try {
+      final payload = <String, dynamic>{
+        'otpCode': otpCode,
+        'caregiverName': caregiverName,
+      };
+      if (elderId != null && elderId.trim().isNotEmpty) {
+        payload['elderId'] = elderId.trim();
+      }
+      if (elderNationalId != null && elderNationalId.trim().isNotEmpty) {
+        payload['elderNationalId'] = elderNationalId.trim();
+      }
+      if (qrPayload != null && qrPayload.trim().isNotEmpty) {
+        payload['qrPayload'] = qrPayload.trim();
+      }
+
       final response = await _httpClient
           .post(
             Uri.parse('$_baseUrl/pairing/verify'),
             headers: const <String, String>{
               'Content-Type': 'application/json',
             },
-            body: jsonEncode(<String, dynamic>{
-              'elderId': elderId,
-              'otpCode': otpCode,
-              'caregiverName': caregiverName,
-            }),
+            body: jsonEncode(payload),
           )
           .timeout(ApiConstants.httpTimeout);
 
@@ -330,6 +378,8 @@ class TameniApiClient {
           elderId: decoded['elderId'] as String,
           caregiverName: decoded['caregiverName'] as String,
           token: decoded['token'] as String,
+          elderDeviceName: decoded['elderDeviceName'] as String?,
+          elderNationalIdMasked: decoded['elderNationalIdMasked'] as String?,
         ),
         statusCode: response.statusCode,
       );
@@ -341,6 +391,239 @@ class TameniApiClient {
         stackTrace: stackTrace,
       );
       return (session: null, statusCode: 0);
+    }
+  }
+
+  Future<NationalIdAuthResult> registerWithNationalId({
+    required String fullName,
+    required String nationalId,
+    required String pin,
+    String? phone,
+    String? deviceName,
+    String? existingElderId,
+  }) async {
+    if (!isConfigured) {
+      return const NationalIdAuthResult(statusCode: 0, errorCode: 'OFFLINE');
+    }
+
+    try {
+      final response = await _httpClient
+          .post(
+            Uri.parse('$_baseUrl/auth/register-national-id'),
+            headers: const <String, String>{
+              'Content-Type': 'application/json',
+            },
+            body: jsonEncode(<String, dynamic>{
+              'fullName': fullName.trim(),
+              'nationalId': nationalId.trim(),
+              'pin': pin.trim(),
+              if (phone != null && phone.trim().isNotEmpty)
+                'phone': phone.trim(),
+              if (deviceName != null && deviceName.trim().isNotEmpty)
+                'deviceName': deviceName.trim(),
+              if (existingElderId != null && existingElderId.trim().isNotEmpty)
+                'existingElderId': existingElderId.trim(),
+            }),
+          )
+          .timeout(ApiConstants.httpTimeout);
+
+      final decoded = response.bodyBytes.isNotEmpty
+          ? jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>
+          : <String, dynamic>{};
+
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        return NationalIdAuthResult(
+          statusCode: response.statusCode,
+          errorCode: decoded['error'] as String?,
+        );
+      }
+
+      return NationalIdAuthResult(
+        statusCode: response.statusCode,
+        elderId: decoded['elderId'] as String?,
+        deviceName: decoded['deviceName'] as String?,
+        token: decoded['token'] as String?,
+        nationalIdMasked: decoded['nationalIdMasked'] as String?,
+        profile: decoded['profile'] as Map<String, dynamic>?,
+        schedule: decoded['schedule'] as Map<String, dynamic>?,
+        isBlocked: decoded['isBlocked'] == true,
+      );
+    } catch (error, stackTrace) {
+      AppLogger.error(
+        _logTag,
+        'Failed registering via National ID',
+        error: error,
+        stackTrace: stackTrace,
+      );
+      return const NationalIdAuthResult(
+        statusCode: 0,
+        errorCode: 'NETWORK_ERROR',
+      );
+    }
+  }
+
+  Future<NationalIdAuthResult> loginWithNationalId({
+    required String nationalId,
+    required String pin,
+  }) async {
+    if (!isConfigured) {
+      return const NationalIdAuthResult(statusCode: 0, errorCode: 'OFFLINE');
+    }
+
+    try {
+      final response = await _httpClient
+          .post(
+            Uri.parse('$_baseUrl/auth/login-national-id'),
+            headers: const <String, String>{
+              'Content-Type': 'application/json',
+            },
+            body: jsonEncode(<String, dynamic>{
+              'nationalId': nationalId.trim(),
+              'pin': pin.trim(),
+            }),
+          )
+          .timeout(ApiConstants.httpTimeout);
+
+      final decoded = response.bodyBytes.isNotEmpty
+          ? jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>
+          : <String, dynamic>{};
+
+      if (response.statusCode == 403 &&
+          decoded['error'] == 'ACCOUNT_BLOCKED') {
+        return NationalIdAuthResult(
+          statusCode: 403,
+          isBlocked: true,
+          blockedReason: (decoded['message'] as String? ?? '').trim(),
+          errorCode: 'ACCOUNT_BLOCKED',
+        );
+      }
+
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        return NationalIdAuthResult(
+          statusCode: response.statusCode,
+          errorCode: decoded['error'] as String?,
+        );
+      }
+
+      return NationalIdAuthResult(
+        statusCode: response.statusCode,
+        elderId: decoded['elderId'] as String?,
+        deviceName: decoded['deviceName'] as String?,
+        token: decoded['token'] as String?,
+        nationalIdMasked: decoded['nationalIdMasked'] as String?,
+        profile: decoded['profile'] as Map<String, dynamic>?,
+        schedule: decoded['schedule'] as Map<String, dynamic>?,
+        isBlocked: decoded['isBlocked'] == true,
+      );
+    } catch (error, stackTrace) {
+      AppLogger.error(
+        _logTag,
+        'Failed logging in via National ID',
+        error: error,
+        stackTrace: stackTrace,
+      );
+      return const NationalIdAuthResult(
+        statusCode: 0,
+        errorCode: 'NETWORK_ERROR',
+      );
+    }
+  }
+
+  Future<Map<String, dynamic>?> fetchRemoteCaregiverDashboard({
+    required String elderId,
+    required String caregiverToken,
+  }) async {
+    if (!isConfigured) return null;
+
+    try {
+      final response = await _httpClient
+          .get(
+            Uri.parse('$_baseUrl/elders/$elderId/dashboard'),
+            headers: <String, String>{
+              'Authorization': 'Bearer $caregiverToken',
+            },
+          )
+          .timeout(ApiConstants.httpTimeout);
+
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        return null;
+      }
+      return jsonDecode(utf8.decode(response.bodyBytes))
+          as Map<String, dynamic>;
+    } catch (error, stackTrace) {
+      AppLogger.error(
+        _logTag,
+        'Failed fetching remote caregiver dashboard',
+        error: error,
+        stackTrace: stackTrace,
+      );
+      return null;
+    }
+  }
+
+  Future<Map<String, dynamic>?> fetchRemoteElderSchedule({
+    required String elderId,
+    required String elderToken,
+  }) async {
+    if (!isConfigured) return null;
+
+    try {
+      final response = await _httpClient
+          .get(
+            Uri.parse('$_baseUrl/elders/$elderId/schedule'),
+            headers: <String, String>{
+              'Authorization': 'Bearer $elderToken',
+            },
+          )
+          .timeout(ApiConstants.httpTimeout);
+
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        return null;
+      }
+      return jsonDecode(utf8.decode(response.bodyBytes))
+          as Map<String, dynamic>;
+    } catch (error, stackTrace) {
+      AppLogger.error(
+        _logTag,
+        'Failed pulling remote elder schedule',
+        error: error,
+        stackTrace: stackTrace,
+      );
+      return null;
+    }
+  }
+
+  Future<List<Map<String, dynamic>>> fetchRemotePairingStatus({
+    required String authToken,
+  }) async {
+    if (!isConfigured) return const <Map<String, dynamic>>[];
+
+    try {
+      final response = await _httpClient
+          .get(
+            Uri.parse('$_baseUrl/pairing/status'),
+            headers: <String, String>{
+              'Authorization': 'Bearer $authToken',
+            },
+          )
+          .timeout(ApiConstants.httpTimeout);
+
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        return const <Map<String, dynamic>>[];
+      }
+      final decoded = jsonDecode(utf8.decode(response.bodyBytes))
+          as Map<String, dynamic>;
+      final raw =
+          decoded['caregivers'] as List<dynamic>? ?? const <dynamic>[];
+      return raw.whereType<Map<String, dynamic>>().toList(growable: false);
+    } catch (error, stackTrace) {
+      AppLogger.error(
+        _logTag,
+        'Failed fetching remote pairing status',
+        error: error,
+        stackTrace: stackTrace,
+      );
+      return const <Map<String, dynamic>>[];
     }
   }
 

@@ -882,4 +882,155 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get caregiverOpenNearbySosButton => 'Nearby SOS Alerts';
+
+  @override
+  String get nationalIdScreenTitle =>
+      'Inscription / Connexion (Carte Nationale)';
+
+  @override
+  String get nationalIdPrivacyNotice =>
+      'Confidentialite stricte : le numero national est hache en SHA-256 et n\'est jamais stocke en clair.';
+
+  @override
+  String get nationalIdCurrentRegisteredLabel => 'Numero national enregistre';
+
+  @override
+  String get nationalIdAccountCardSubtitle =>
+      'Inscrivez-vous avec le numero national egyptien (14 chiffres) pour synchroniser votre compte et la famille.';
+
+  @override
+  String get nationalIdOpenScreenButton =>
+      'Inscription / Connexion (Numero National)';
+
+  @override
+  String get nationalIdRegisterTab => 'Creer un compte';
+
+  @override
+  String get nationalIdLoginTab => 'Connexion';
+
+  @override
+  String get nationalIdFullNameLabel => 'Nom complet';
+
+  @override
+  String get nationalIdFieldLabel => 'Numero national egyptien (14 chiffres)';
+
+  @override
+  String get nationalIdFieldHint => 'Exemple : 28506150101234';
+
+  @override
+  String nationalIdPreviewAgeGender(int age, String gender) {
+    return 'Age : $age ans • Genre : $gender';
+  }
+
+  @override
+  String get nationalIdPinLabel => 'Code PIN secret (4+ caracteres)';
+
+  @override
+  String get nationalIdPinHint =>
+      'Entrez un code PIN pour recuperer votre compte';
+
+  @override
+  String get nationalIdRegisterButton => 'Creer le compte';
+
+  @override
+  String get nationalIdLoginButton => 'Se connecter';
+
+  @override
+  String get nationalIdRegisterSuccessMsg => 'Compte cree avec succes.';
+
+  @override
+  String get nationalIdLoginSuccessMsg =>
+      'Connexion reussie et profil restaure.';
+
+  @override
+  String get nationalIdErrorNameRequired => 'Veuillez saisir le nom complet.';
+
+  @override
+  String get nationalIdErrorInvalidId =>
+      'Numero national egyptien invalide (14 chiffres requis).';
+
+  @override
+  String get nationalIdErrorInvalidPin =>
+      'Le code PIN doit contenir au moins 4 caracteres.';
+
+  @override
+  String get nationalIdErrorAlreadyRegistered =>
+      'Numero deja enregistre. Passage a la connexion.';
+
+  @override
+  String get nationalIdErrorInvalidCredentials =>
+      'Numero national ou code PIN incorrect.';
+
+  @override
+  String get nationalIdErrorNetwork =>
+      'Impossible de joindre le serveur. Verifiez votre connexion.';
+
+  @override
+  String get blockedScreenTitle => 'Compte suspendu';
+
+  @override
+  String get blockedScreenHeading => 'Ce compte est temporairement suspendu';
+
+  @override
+  String get blockedScreenDefaultReason =>
+      'L\'acces a ete restreint pour des raisons de securite. Contactez le support.';
+
+  @override
+  String pairingMonitoringElderLabel(String elderName) {
+    return 'Suivi de : $elderName';
+  }
+
+  @override
+  String get pairingLinkedFamilyTitle => 'Membres de la famille lies';
+
+  @override
+  String get pairingOfflineTokenWarning =>
+      'Attention : serveur inaccessible, code local uniquement. Verifiez Internet puis regenerez.';
+
+  @override
+  String get pairingOtpCopiedMsg => 'Code de liaison copie.';
+
+  @override
+  String get pairingCopyOtpButton => 'Copier le code';
+
+  @override
+  String get pairingQrCopiedMsg => 'Lien QR copie.';
+
+  @override
+  String get pairingCopyQrLinkButton => 'Copier le lien QR';
+
+  @override
+  String get pairingTwoPhoneHint =>
+      'Generez le code sur le telephone du senior puis saisissez votre nom et les 6 chiffres ici.';
+
+  @override
+  String get pairingAdvancedOptionsToggle =>
+      'Options avancees (Numero national ou lien QR)';
+
+  @override
+  String get pairingOptionalElderNidLabel =>
+      'Numero national du senior (optionnel)';
+
+  @override
+  String get pairingOptionalQrPasteLabel => 'Coller le lien QR (optionnel)';
+
+  @override
+  String get pairingPasteClipboardTooltip => 'Coller';
+
+  @override
+  String get pairingErrorNetwork =>
+      'Serveur inaccessible pour verifier le code.';
+
+  @override
+  String get caregiverRefreshRemoteTooltip => 'Actualiser l\'etat du senior';
+
+  @override
+  String caregiverActiveRemoteSosBanner(String elderName) {
+    return 'ALERTE SOS ACTIVE de $elderName !';
+  }
+
+  @override
+  String caregiverLastLiveSyncBadge(String time) {
+    return 'Synchronise : $time';
+  }
 }

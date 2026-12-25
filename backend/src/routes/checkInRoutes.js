@@ -5,6 +5,7 @@ const {
   getEnv,
 } = require('../config/env');
 const { requireAuth, requireElderSelf } = require('../middleware/auth');
+const Caregiver = require('../models/Caregiver');
 const CaregiverAlert = require('../models/CaregiverAlert');
 const CheckInCycle = require('../models/CheckInCycle');
 const Elder = require('../models/Elder');
@@ -279,6 +280,50 @@ router.post(
     return res.status(200).json({
       status: 'ok',
       lowBatteryAlertCreated,
+    });
+  })
+);
+
+/**
+ * Lets the Elder device pull schedule, consent, block status, and paired caregivers updated remotely.
+ */
+router.get(
+  '/elders/:elderId/schedule',
+  requireAuth,
+  requireElderSelf,
+  asyncHandler(async (req, res) => {
+    const elder = await Elder.findOne({ elderId: req.params.elderId }).lean();
+    if (!elder) {
+      return res.status(404).json({
+        error: 'ELDER_NOT_FOUND',
+        message: 'Elder record not found.',
+      });
+    }
+    const caregivers = await Caregiver.find({
+      elderId: elder.elderId,
+      isVerified: true,
+    })
+      .sort({ pairedAt: -1 })
+      .lean();
+
+    return res.status(200).json({
+      elderId: elder.elderId,
+      deviceName: elder.deviceName,
+      nationalIdMasked: elder.nationalIdMasked || null,
+      isBlocked: Boolean(elder.isBlocked),
+      blockedReason: elder.blockedReason || '',
+      schedule: elder.schedule,
+      locationConsentEnabled: Boolean(elder.locationConsentEnabled),
+      sosSettings: elder.sosSettings || {
+        broadcastToNearby: false,
+        sharePhoneWithNearby: false,
+        dailySosQuotaMax: 2,
+      },
+      pairedCaregivers: caregivers.map((c) => ({
+        caregiverId: c.caregiverId,
+        name: c.name,
+        pairedAt: c.pairedAt,
+      })),
     });
   })
 );

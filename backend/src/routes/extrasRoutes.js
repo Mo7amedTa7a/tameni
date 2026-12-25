@@ -256,6 +256,9 @@ router.get(
     return res.status(200).json({
       elderId: elder.elderId,
       deviceName: elder.deviceName,
+      isBlocked: Boolean(elder.isBlocked),
+      blockedReason: elder.blockedReason || '',
+      schedule: elder.schedule,
       latestCycle,
       activeSos,
       latestHeartbeat: elder.latestHeartbeat,

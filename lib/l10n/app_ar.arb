@@ -363,5 +363,72 @@
   "caregiverOpenOnboardingButton": "الدليل التفاعلي",
   "caregiverOpenPrivacyButton": "سياسة الخصوصية والشروط",
   "caregiverOpenNotificationsButton": "سجل الإشعارات",
-  "caregiverOpenNearbySosButton": "الاستغاثة للقريبين (Nearby SOS)"
+  "caregiverOpenNearbySosButton": "الاستغاثة للقريبين (Nearby SOS)",
+
+  "nationalIdScreenTitle": "التسجيل والدخول بالرقم القومي",
+  "nationalIdPrivacyNotice": "خصوصية مشددة: يتم تشفير الرقم القومي المصري بتجزئة SHA-256 آمنة ولا يُخزّن أو يُعرض أبداً بشكله الكامل.",
+  "nationalIdCurrentRegisteredLabel": "الرقم القومي المسجّل",
+  "nationalIdAccountCardSubtitle": "سجّل بالرقم القومي المصري (14 رقماً) لحفظ حسابك ومواعيدك وربط العائلة بسهولة عبر أكثر من هاتف.",
+  "nationalIdOpenScreenButton": "التسجيل / الدخول بالرقم القومي",
+  "nationalIdRegisterTab": "إنشاء حساب جديد",
+  "nationalIdLoginTab": "تسجيل الدخول",
+  "nationalIdFullNameLabel": "الاسم الكامل",
+  "nationalIdFieldLabel": "الرقم القومي المصري (14 رقماً)",
+  "nationalIdFieldHint": "مثال: 28506150101234",
+  "nationalIdPreviewAgeGender": "العمر: {age} سنة • النوع: {gender}",
+  "@nationalIdPreviewAgeGender": {
+    "placeholders": {
+      "age": { "type": "int" },
+      "gender": { "type": "String" }
+    }
+  },
+  "nationalIdPinLabel": "الرقم السري (4 أرقام أو أكثر)",
+  "nationalIdPinHint": "أدخل رقماً سرياً تحفظه لتسجيل الدخول لاحقاً",
+  "nationalIdRegisterButton": "إنشاء الحساب بالرقم القومي",
+  "nationalIdLoginButton": "تسجيل الدخول بالرقم القومي",
+  "nationalIdRegisterSuccessMsg": "تم إنشاء الحساب بالرقم القومي وحفظ بياناتك بنجاح.",
+  "nationalIdLoginSuccessMsg": "تم تسجيل الدخول واستعادة حسابك ومواعيدك بنجاح.",
+  "nationalIdErrorNameRequired": "يرجى إدخال الاسم الكامل أولاً.",
+  "nationalIdErrorInvalidId": "الرقم القومي المصري غير صحيح؛ يجب أن يتكون من 14 رقماً صحيحاً (تاريخ ميلاد ومحافظة).",
+  "nationalIdErrorInvalidPin": "يرجى إدخال رقم سري لا يقل عن 4 أحرف أو أرقام.",
+  "nationalIdErrorAlreadyRegistered": "هذا الرقم القومي مسجّل بالفعل؛ تم تحويلك لتسجيل الدخول.",
+  "nationalIdErrorInvalidCredentials": "الرقم القومي أو الرقم السري غير صحيح.",
+  "nationalIdErrorNetwork": "تعذر الاتصال بالسيرفر حالياً؛ تأكد من الإنترنت وحاول مجدداً.",
+
+  "blockedScreenTitle": "الحساب موقوف مؤقتاً",
+  "blockedScreenHeading": "تم تعليق هذا الحساب مؤقتاً",
+  "blockedScreenDefaultReason": "تم تقييد الوصول لهذا الحساب لأسباب أمنية. يمكنك التواصل مع الدعم الفني لمراجعة الحالة.",
+
+  "pairingMonitoringElderLabel": "جاري متابعة: {elderName}",
+  "@pairingMonitoringElderLabel": {
+    "placeholders": {
+      "elderName": { "type": "String" }
+    }
+  },
+  "pairingLinkedFamilyTitle": "أفراد العائلة المرتبطون بهذا الهاتف",
+  "pairingOfflineTokenWarning": "تنبيه: تعذر الاتصال بالسيرفر، هذا الرمز محلي فقط ولن يعمل على هاتف آخر. تأكد من الإنترنت ثم أعد إنشاء الرمز.",
+  "pairingOtpCopiedMsg": "تم نسخ رمز الربط (6 أرقام).",
+  "pairingCopyOtpButton": "نسخ الرمز",
+  "pairingQrCopiedMsg": "تم نسخ رابط QR للربط.",
+  "pairingCopyQrLinkButton": "نسخ رابط QR",
+  "pairingTwoPhoneHint": "على هاتف كبير السن اضغط «إنشاء رمز ربط جديد»، ثم أدخل اسمك والـ 6 أرقام هنا على هاتفك للربط الفوري عبر الإنترنت.",
+  "pairingAdvancedOptionsToggle": "خيارات إضافية (الرقم القومي أو لصق رابط QR)",
+  "pairingOptionalElderNidLabel": "الرقم القومي لكبير السن (اختياري للتحقق الإضافي)",
+  "pairingOptionalQrPasteLabel": "لصق رابط QR (اختياري: tameni://pair?...)",
+  "pairingPasteClipboardTooltip": "لصق من الحافظة",
+  "pairingErrorNetwork": "تعذر الاتصال بالسيرفر لتأكيد الرمز. تأكد من الإنترنت وحاول مرة أخرى.",
+
+  "caregiverRefreshRemoteTooltip": "تحديث حالة كبير السن من السيرفر",
+  "caregiverActiveRemoteSosBanner": "استغاثة طارئة SOS نشطة الآن من هاتف {elderName}!",
+  "@caregiverActiveRemoteSosBanner": {
+    "placeholders": {
+      "elderName": { "type": "String" }
+    }
+  },
+  "caregiverLastLiveSyncBadge": "آخر تحديث مباشر: {time}",
+  "@caregiverLastLiveSyncBadge": {
+    "placeholders": {
+      "time": { "type": "String" }
+    }
+  }
 }

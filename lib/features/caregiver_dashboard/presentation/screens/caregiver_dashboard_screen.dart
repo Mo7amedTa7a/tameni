@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -6,7 +8,9 @@ import 'package:tameni/core/theme/app_dimensions.dart';
 import 'package:tameni/core/theme/app_theme.dart';
 import 'package:tameni/core/utils/core_providers.dart';
 import 'package:tameni/features/account/presentation/screens/account_profile_screen.dart';
+import 'package:tameni/features/alarm_engine/domain/entities/alarm_schedule_config.dart';
 import 'package:tameni/features/alarm_engine/domain/entities/alarm_time_slot.dart';
+import 'package:tameni/features/alarm_engine/domain/entities/device_heartbeat.dart';
 import 'package:tameni/features/alarm_engine/domain/entities/escalation_stage.dart';
 import 'package:tameni/features/alarm_engine/domain/entities/reminder_style.dart';
 import 'package:tameni/features/alarm_engine/domain/exceptions/schedule_overlap_exception.dart';
@@ -25,12 +29,43 @@ import 'package:tameni/features/sos/presentation/screens/nearby_sos_screen.dart'
 import 'package:tameni/features/support/presentation/screens/support_tickets_screen.dart';
 import 'package:tameni/l10n/app_localizations.dart';
 
-/// Structured Caregiver Mode dashboard with RBAC, heartbeat, privacy, and audit trails.
-class CaregiverDashboardScreen extends ConsumerWidget {
+/// Structured Caregiver Mode dashboard with RBAC, live 2-phone sync, heartbeat, privacy, and audit trails.
+class CaregiverDashboardScreen extends ConsumerStatefulWidget {
   const CaregiverDashboardScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<CaregiverDashboardScreen> createState() =>
+      _CaregiverDashboardScreenState();
+}
+
+class _CaregiverDashboardScreenState
+    extends ConsumerState<CaregiverDashboardScreen> {
+  Timer? _livePollTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    if (ref.read(tameniApiClientProvider).isConfigured) {
+      _livePollTimer = Timer.periodic(const Duration(seconds: 20), (_) {
+        if (!mounted) return;
+        unawaited(
+          ref
+              .read(caregiverDashboardProvider.notifier)
+              .refreshRemoteDashboard(),
+        );
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _livePollTimer?.cancel();
+    _livePollTimer = null;
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final semantics = theme.extension<TameniSemanticColors>()!;
@@ -43,6 +78,18 @@ class CaregiverDashboardScreen extends ConsumerWidget {
       appBar: AppBar(
         title: Text(l10n.caregiverDashboardTitle),
         actions: <Widget>[
+          IconButton(
+            tooltip: l10n.caregiverRefreshRemoteTooltip,
+            onPressed: () {
+              HapticFeedback.selectionClick().ignore();
+              unawaited(
+                ref
+                    .read(caregiverDashboardProvider.notifier)
+                    .refreshRemoteDashboard(),
+              );
+            },
+            icon: const Icon(Icons.refresh_rounded),
+          ),
           Padding(
             padding: const EdgeInsetsDirectional.only(end: AppDimensions.spaceSm),
             child: TextButton.icon(
@@ -87,167 +134,248 @@ class CaregiverDashboardScreen extends ConsumerWidget {
                 ),
               ),
               data: (engine) {
+                final remote = dash.remoteSnapshot;
+                final effectiveStage =
+                    remote?.currentStage ?? engine.cycle.currentStage;
+                final effectiveHeartbeat =
+                    remote?.heartbeat ?? engine.heartbeat;
+                final effectiveSchedule = remote?.schedule ?? engine.schedule;
                 final locationActive = PrivacyLocationGuard.canTransmitLocation(
-                  currentStage: engine.cycle.currentStage,
+                  currentStage: effectiveStage,
                   hasExplicitConsent: dash.locationConsent,
                 );
 
-                return SingleChildScrollView(
-                  padding: AppDimensions.caregiverScreenPadding,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: <Widget>[
-                      _LiveHeartbeatCard(
-                        engine: engine,
-                        isPushConnected: dash.isPushConnected,
-                        l10n: l10n,
-                        theme: theme,
-                        semantics: semantics,
-                        onSyncNow: () async {
-                          final summary = await ref
-                              .read(alarmEngineProvider.notifier)
-                              .flushOfflineQueue();
-                          if (!context.mounted) return;
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(
-                                summary.isConfigured
-                                    ? l10n.caregiverSyncSuccessMsg
-                                    : l10n.caregiverSyncNotConfiguredMsg,
+                return RefreshIndicator(
+                  onRefresh: () => ref
+                      .read(caregiverDashboardProvider.notifier)
+                      .refreshRemoteDashboard(),
+                  child: SingleChildScrollView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: AppDimensions.caregiverScreenPadding,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: <Widget>[
+                        if (remote != null && remote.hasActiveSos) ...<Widget>[
+                          Card(
+                            color: semantics.emergencyContainer,
+                            shape: RoundedRectangleBorder(
+                              borderRadius:
+                                  BorderRadius.circular(AppDimensions.radiusMd),
+                              side: BorderSide(
+                                color: semantics.emergency,
+                                width: AppDimensions.borderEmphasis,
                               ),
                             ),
-                          );
-                        },
-                      ),
-                      const SizedBox(height: AppDimensions.spaceMd),
-                      _PrivacyLocationCard(
-                        l10n: l10n,
-                        theme: theme,
-                        semantics: semantics,
-                        consentEnabled: dash.locationConsent,
-                        isTransmittingNow: locationActive,
-                        onConsentChanged: (value) {
-                          ref
-                              .read(caregiverDashboardProvider.notifier)
-                              .setLocationConsent(value);
-                        },
-                      ),
-                      const SizedBox(height: AppDimensions.spaceMd),
-                      _BiometricSecurityCard(
-                        l10n: l10n,
-                        theme: theme,
-                        semantics: semantics,
-                        enabled: gateState.biometricLockEnabled,
-                        hardwareAvailable: gateState.biometricHardwareAvailable,
-                        onChanged: (value) async {
-                          await ref
-                              .read(caregiverDashboardProvider.notifier)
-                              .setBiometricLock(value);
-                          if (!context.mounted) return;
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(
-                                value
-                                    ? l10n.caregiverBiometricEnabledMsg
-                                    : l10n.caregiverBiometricDisabledMsg,
+                            child: Padding(
+                              padding: AppDimensions.caregiverCardPadding,
+                              child: Row(
+                                children: <Widget>[
+                                  Icon(
+                                    Icons.sos_rounded,
+                                    color: semantics.emergency,
+                                    size: AppDimensions.elderButtonIconSize,
+                                  ),
+                                  const SizedBox(width: AppDimensions.spaceSm),
+                                  Expanded(
+                                    child: Text(
+                                      l10n.caregiverActiveRemoteSosBanner(
+                                        remote.deviceName,
+                                      ),
+                                      style: theme.textTheme.titleMedium
+                                          ?.copyWith(
+                                        color: semantics.emergencyTextDark,
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
-                          );
-                        },
-                      ),
-                      const SizedBox(height: AppDimensions.spaceMd),
-                      _ScheduleCard(
-                        engine: engine,
-                        l10n: l10n,
-                        theme: theme,
-                        onEditTime: () => _pickAlarmTime(context, ref, engine, l10n),
-                        onAddSlot: () => _addAlarmSlot(context, ref, engine, l10n),
-                        onRemoveSlot: (slot) async {
-                          final updated = engine.schedule.withRemovedSlot(slot);
-                          await ref
-                              .read(caregiverDashboardProvider.notifier)
-                              .updateSchedule(updated);
-                        },
-                        onSelectPreset: () =>
-                            _showIntervalPresetDialog(context, ref, engine, l10n),
-                        onChangeReminderStyle: (style) async {
-                          await ref
-                              .read(caregiverDashboardProvider.notifier)
-                              .updateSchedule(
-                                engine.schedule.copyWith(reminderStyle: style),
-                              );
-                        },
-                        onChangeStage2Hours: (hours) async {
-                          await ref
-                              .read(caregiverDashboardProvider.notifier)
-                              .updateSchedule(
-                                engine.schedule.copyWith(
-                                  stage2AfterMinutes: hours * 60,
-                                ),
-                              );
-                        },
-                      ),
-                      const SizedBox(height: AppDimensions.spaceMd),
-                      _EmergencyContactsCard(
-                        dash: dash,
-                        l10n: l10n,
-                        theme: theme,
-                        semantics: semantics,
-                        onAddContact: () => _showAddContactDialog(context, ref, l10n),
-                        onDeleteContact: (id) {
-                          ref
-                              .read(caregiverDashboardProvider.notifier)
-                              .removeEmergencyContact(id);
-                        },
-                      ),
-                      const SizedBox(height: AppDimensions.spaceMd),
-                      _SimulationToolsCard(
-                        engine: engine,
-                        l10n: l10n,
-                        theme: theme,
-                        semantics: semantics,
-                        onTriggerStage1: () async {
-                          await ref
-                              .read(alarmEngineProvider.notifier)
-                              .triggerStage1Now();
-                        },
-                        onAdvanceStage: () async {
-                          final sent = await ref
-                              .read(alarmEngineProvider.notifier)
-                              .advanceEscalationStageNow();
-                          if (!context.mounted) return;
-                          final updatedStage = ref
-                              .read(alarmEngineProvider)
-                              .valueOrNull
-                              ?.cycle
-                              .currentStage;
-                          if (updatedStage == EscalationStage.escalatedEmergency) {
+                          ),
+                          const SizedBox(height: AppDimensions.spaceMd),
+                        ],
+                        _LiveHeartbeatCard(
+                          stage: effectiveStage,
+                          heartbeat: effectiveHeartbeat,
+                          pendingSyncCount: dash.isMonitoringRemoteElder
+                              ? 0
+                              : engine.pendingSyncCount,
+                          elderDeviceName: remote?.deviceName,
+                          elderNationalIdMasked: remote?.nationalIdMasked,
+                          lastRemoteSyncedAt: remote?.lastSyncedAt,
+                          isPushConnected: dash.isPushConnected,
+                          l10n: l10n,
+                          theme: theme,
+                          semantics: semantics,
+                          onSyncNow: () async {
+                            await ref
+                                .read(caregiverDashboardProvider.notifier)
+                                .refreshRemoteDashboard();
+                            final summary = await ref
+                                .read(alarmEngineProvider.notifier)
+                                .flushOfflineQueue();
+                            if (!context.mounted) return;
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
                                 content: Text(
-                                  sent
-                                      ? l10n.caregiverEmergencyAlertSentMsg
-                                      : l10n.caregiverEmergencyAlertCooldownMsg,
+                                  summary.isConfigured
+                                      ? l10n.caregiverSyncSuccessMsg
+                                      : l10n.caregiverSyncNotConfiguredMsg,
                                 ),
                               ),
                             );
-                            ref.invalidate(caregiverDashboardProvider);
-                          }
-                        },
-                      ),
-                      const SizedBox(height: AppDimensions.spaceMd),
-                      _LogsCard(
-                        dash: dash,
-                        l10n: l10n,
-                        theme: theme,
-                      ),
-                      const SizedBox(height: AppDimensions.spaceMd),
-                      _ServicesHubCard(
-                        l10n: l10n,
-                        theme: theme,
-                        semantics: semantics,
-                      ),
-                    ],
+                          },
+                        ),
+                        const SizedBox(height: AppDimensions.spaceMd),
+                        _PrivacyLocationCard(
+                          l10n: l10n,
+                          theme: theme,
+                          semantics: semantics,
+                          consentEnabled: dash.locationConsent,
+                          isTransmittingNow: locationActive,
+                          onConsentChanged: (value) {
+                            ref
+                                .read(caregiverDashboardProvider.notifier)
+                                .setLocationConsent(value);
+                          },
+                        ),
+                        const SizedBox(height: AppDimensions.spaceMd),
+                        _BiometricSecurityCard(
+                          l10n: l10n,
+                          theme: theme,
+                          semantics: semantics,
+                          enabled: gateState.biometricLockEnabled,
+                          hardwareAvailable:
+                              gateState.biometricHardwareAvailable,
+                          onChanged: (value) async {
+                            await ref
+                                .read(caregiverDashboardProvider.notifier)
+                                .setBiometricLock(value);
+                            if (!context.mounted) return;
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  value
+                                      ? l10n.caregiverBiometricEnabledMsg
+                                      : l10n.caregiverBiometricDisabledMsg,
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                        const SizedBox(height: AppDimensions.spaceMd),
+                        _ScheduleCard(
+                          schedule: effectiveSchedule,
+                          l10n: l10n,
+                          theme: theme,
+                          onEditTime: () => _pickAlarmTime(
+                            context,
+                            ref,
+                            effectiveSchedule,
+                            l10n,
+                          ),
+                          onAddSlot: () => _addAlarmSlot(
+                            context,
+                            ref,
+                            effectiveSchedule,
+                            l10n,
+                          ),
+                          onRemoveSlot: (slot) async {
+                            final updated =
+                                effectiveSchedule.withRemovedSlot(slot);
+                            await ref
+                                .read(caregiverDashboardProvider.notifier)
+                                .updateSchedule(updated);
+                          },
+                          onSelectPreset: () => _showIntervalPresetDialog(
+                            context,
+                            ref,
+                            effectiveSchedule,
+                            l10n,
+                          ),
+                          onChangeReminderStyle: (style) async {
+                            await ref
+                                .read(caregiverDashboardProvider.notifier)
+                                .updateSchedule(
+                                  effectiveSchedule.copyWith(
+                                    reminderStyle: style,
+                                  ),
+                                );
+                          },
+                          onChangeStage2Hours: (hours) async {
+                            await ref
+                                .read(caregiverDashboardProvider.notifier)
+                                .updateSchedule(
+                                  effectiveSchedule.copyWith(
+                                    stage2AfterMinutes: hours * 60,
+                                  ),
+                                );
+                          },
+                        ),
+                        const SizedBox(height: AppDimensions.spaceMd),
+                        _EmergencyContactsCard(
+                          dash: dash,
+                          l10n: l10n,
+                          theme: theme,
+                          semantics: semantics,
+                          onAddContact: () =>
+                              _showAddContactDialog(context, ref, l10n),
+                          onDeleteContact: (id) {
+                            ref
+                                .read(caregiverDashboardProvider.notifier)
+                                .removeEmergencyContact(id);
+                          },
+                        ),
+                        const SizedBox(height: AppDimensions.spaceMd),
+                        _SimulationToolsCard(
+                          engine: engine,
+                          l10n: l10n,
+                          theme: theme,
+                          semantics: semantics,
+                          onTriggerStage1: () async {
+                            await ref
+                                .read(alarmEngineProvider.notifier)
+                                .triggerStage1Now();
+                          },
+                          onAdvanceStage: () async {
+                            final sent = await ref
+                                .read(alarmEngineProvider.notifier)
+                                .advanceEscalationStageNow();
+                            if (!context.mounted) return;
+                            final updatedStage = ref
+                                .read(alarmEngineProvider)
+                                .valueOrNull
+                                ?.cycle
+                                .currentStage;
+                            if (updatedStage ==
+                                EscalationStage.escalatedEmergency) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    sent
+                                        ? l10n.caregiverEmergencyAlertSentMsg
+                                        : l10n
+                                            .caregiverEmergencyAlertCooldownMsg,
+                                  ),
+                                ),
+                              );
+                              ref.invalidate(caregiverDashboardProvider);
+                            }
+                          },
+                        ),
+                        const SizedBox(height: AppDimensions.spaceMd),
+                        _LogsCard(
+                          dash: dash,
+                          l10n: l10n,
+                          theme: theme,
+                        ),
+                        const SizedBox(height: AppDimensions.spaceMd),
+                        _ServicesHubCard(
+                          l10n: l10n,
+                          theme: theme,
+                          semantics: semantics,
+                        ),
+                      ],
+                    ),
                   ),
                 );
               },
@@ -261,20 +389,20 @@ class CaregiverDashboardScreen extends ConsumerWidget {
   Future<void> _pickAlarmTime(
     BuildContext context,
     WidgetRef ref,
-    AlarmEngineState engine,
+    AlarmScheduleConfig schedule,
     AppLocalizations l10n,
   ) async {
     final picked = await showTimePicker(
       context: context,
       initialTime: TimeOfDay(
-        hour: engine.schedule.hour,
-        minute: engine.schedule.minute,
+        hour: schedule.hour,
+        minute: schedule.minute,
       ),
     );
     if (picked == null) return;
 
     await ref.read(caregiverDashboardProvider.notifier).updateSchedule(
-          engine.schedule.copyWith(hour: picked.hour, minute: picked.minute),
+          schedule.copyWith(hour: picked.hour, minute: picked.minute),
         );
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
@@ -285,20 +413,20 @@ class CaregiverDashboardScreen extends ConsumerWidget {
   Future<void> _addAlarmSlot(
     BuildContext context,
     WidgetRef ref,
-    AlarmEngineState engine,
+    AlarmScheduleConfig schedule,
     AppLocalizations l10n,
   ) async {
     final picked = await showTimePicker(
       context: context,
       initialTime: TimeOfDay(
-        hour: (engine.schedule.slots.last.hour + 4) % 24,
+        hour: (schedule.slots.last.hour + 4) % 24,
         minute: 0,
       ),
     );
     if (picked == null) return;
 
     try {
-      final updated = engine.schedule.withAddedSlot(
+      final updated = schedule.withAddedSlot(
         AlarmTimeSlot(hour: picked.hour, minute: picked.minute),
       );
       await ref.read(caregiverDashboardProvider.notifier).updateSchedule(updated);
@@ -319,7 +447,7 @@ class CaregiverDashboardScreen extends ConsumerWidget {
   Future<void> _showIntervalPresetDialog(
     BuildContext context,
     WidgetRef ref,
-    AlarmEngineState engine,
+    AlarmScheduleConfig schedule,
     AppLocalizations l10n,
   ) async {
     final intervalHours = await showDialog<int>(
@@ -348,7 +476,7 @@ class CaregiverDashboardScreen extends ConsumerWidget {
       final generatedSlots = AlarmTimeSlot.generateAwakeIntervalSlots(
         intervalHours: intervalHours,
       );
-      final updated = engine.schedule.withValidatedSlots(generatedSlots);
+      final updated = schedule.withValidatedSlots(generatedSlots);
       await ref.read(caregiverDashboardProvider.notifier).updateSchedule(updated);
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -545,7 +673,12 @@ class _LockedRbacView extends StatelessWidget {
 
 class _LiveHeartbeatCard extends StatelessWidget {
   const _LiveHeartbeatCard({
-    required this.engine,
+    required this.stage,
+    required this.heartbeat,
+    required this.pendingSyncCount,
+    this.elderDeviceName,
+    this.elderNationalIdMasked,
+    this.lastRemoteSyncedAt,
     required this.isPushConnected,
     required this.l10n,
     required this.theme,
@@ -553,7 +686,12 @@ class _LiveHeartbeatCard extends StatelessWidget {
     required this.onSyncNow,
   });
 
-  final AlarmEngineState engine;
+  final EscalationStage stage;
+  final DeviceHeartbeat heartbeat;
+  final int pendingSyncCount;
+  final String? elderDeviceName;
+  final String? elderNationalIdMasked;
+  final DateTime? lastRemoteSyncedAt;
   final bool isPushConnected;
   final AppLocalizations l10n;
   final ThemeData theme;
@@ -562,8 +700,6 @@ class _LiveHeartbeatCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final stage = engine.cycle.currentStage;
-    final heartbeat = engine.heartbeat;
     final stageLabel = _stageLabel(stage, l10n);
     final stageColor = stage == EscalationStage.escalatedEmergency ||
             stage == EscalationStage.stage3Urgent
@@ -582,6 +718,19 @@ class _LiveHeartbeatCard extends StatelessWidget {
               l10n.caregiverLiveStatusTitle,
               style: theme.textTheme.titleLarge,
             ),
+            if (elderDeviceName != null &&
+                elderDeviceName!.isNotEmpty) ...<Widget>[
+              const SizedBox(height: AppDimensions.spaceXs),
+              Text(
+                elderNationalIdMasked != null &&
+                        elderNationalIdMasked!.isNotEmpty
+                    ? '${l10n.pairingMonitoringElderLabel(elderDeviceName!)} • $elderNationalIdMasked'
+                    : l10n.pairingMonitoringElderLabel(elderDeviceName!),
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: semantics.safe,
+                ),
+              ),
+            ],
             const SizedBox(height: AppDimensions.spaceSm),
             Row(
               children: <Widget>[
@@ -635,14 +784,24 @@ class _LiveHeartbeatCard extends StatelessWidget {
                         : l10n.caregiverDeviceOffline,
                   ),
                 ),
-                if (engine.pendingSyncCount > 0)
+                if (pendingSyncCount > 0)
                   ActionChip(
                     avatar: Icon(
                       Icons.sync_rounded,
                       color: semantics.warning,
                     ),
                     label: Text(
-                      '${l10n.caregiverPendingSyncBadge(engine.pendingSyncCount)} • ${l10n.caregiverSyncNowButton}',
+                      '${l10n.caregiverPendingSyncBadge(pendingSyncCount)} • ${l10n.caregiverSyncNowButton}',
+                    ),
+                    onPressed: onSyncNow,
+                  ),
+                if (lastRemoteSyncedAt != null)
+                  ActionChip(
+                    avatar: Icon(Icons.cloud_done_rounded, color: semantics.safe),
+                    label: Text(
+                      l10n.caregiverLastLiveSyncBadge(
+                        _formatLocalTime(lastRemoteSyncedAt!),
+                      ),
                     ),
                     onPressed: onSyncNow,
                   ),
@@ -694,6 +853,13 @@ class _LiveHeartbeatCard extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  String _formatLocalTime(DateTime utcTime) {
+    final local = utcTime.toLocal();
+    final hh = local.hour.toString().padLeft(2, '0');
+    final mm = local.minute.toString().padLeft(2, '0');
+    return '$hh:$mm';
   }
 
   String _stageLabel(EscalationStage stage, AppLocalizations l10n) {
@@ -855,7 +1021,7 @@ class _BiometricSecurityCard extends StatelessWidget {
 
 class _ScheduleCard extends StatelessWidget {
   const _ScheduleCard({
-    required this.engine,
+    required this.schedule,
     required this.l10n,
     required this.theme,
     required this.onEditTime,
@@ -866,7 +1032,7 @@ class _ScheduleCard extends StatelessWidget {
     required this.onChangeStage2Hours,
   });
 
-  final AlarmEngineState engine;
+  final AlarmScheduleConfig schedule;
   final AppLocalizations l10n;
   final ThemeData theme;
   final VoidCallback onEditTime;
@@ -878,9 +1044,9 @@ class _ScheduleCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final policy = engine.schedule.policy;
-    final slots = engine.schedule.slots;
-    final stage2Hours = (engine.schedule.stage2AfterMinutes / 60).round();
+    final policy = schedule.policy;
+    final slots = schedule.slots;
+    final stage2Hours = (schedule.stage2AfterMinutes / 60).round();
     return Card(
       child: Padding(
         padding: AppDimensions.caregiverCardPadding,
@@ -893,7 +1059,7 @@ class _ScheduleCard extends StatelessWidget {
             ),
             const SizedBox(height: AppDimensions.spaceSm),
             Text(
-              l10n.caregiverDailyCheckInTime(engine.schedule.formattedAllSlots),
+              l10n.caregiverDailyCheckInTime(schedule.formattedAllSlots),
               style: theme.textTheme.titleMedium,
             ),
             const SizedBox(height: AppDimensions.spaceSm),
@@ -939,7 +1105,7 @@ class _ScheduleCard extends StatelessWidget {
                   label: Text(l10n.caregiverReminderStyleNotification),
                 ),
               ],
-              selected: <ReminderStyle>{engine.schedule.reminderStyle},
+              selected: <ReminderStyle>{schedule.reminderStyle},
               onSelectionChanged: (selection) {
                 if (selection.isNotEmpty) {
                   onChangeReminderStyle(selection.first);
