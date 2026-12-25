@@ -6,24 +6,30 @@ import 'package:tameni/core/utils/core_providers.dart';
 import 'package:tameni/core/widgets/tameni_ui_components.dart';
 import 'package:tameni/features/alarm_engine/domain/entities/check_in_cycle.dart';
 import 'package:tameni/features/alarm_engine/domain/entities/escalation_stage.dart';
+import 'package:tameni/features/alarm_engine/domain/entities/reminder_style.dart';
 import 'package:tameni/l10n/app_localizations.dart';
 
-/// Full-screen, zero-clutter wake UI shown during active alarm and escalation stages.
+/// Full-screen wake UI supporting both Fake Incoming Call and Notification alert modes.
 class FullScreenAlarmWakeScreen extends ConsumerWidget {
   const FullScreenAlarmWakeScreen({
     super.key,
     required this.cycle,
     required this.onConfirmSafe,
+    this.reminderStyle = ReminderStyle.fullScreenCall,
+    this.onReturnToDashboard,
   });
 
   final CheckInCycle cycle;
   final Future<void> Function() onConfirmSafe;
+  final ReminderStyle reminderStyle;
+  final VoidCallback? onReturnToDashboard;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final semantics = theme.extension<TameniSemanticColors>()!;
+    final isFakeCall = reminderStyle == ReminderStyle.fullScreenCall;
     final nowLocal = ref.read(clockProvider)().toLocal();
     final nowUtc = nowLocal.toUtc();
     final hh = nowLocal.hour.toString().padLeft(2, '0');
@@ -36,6 +42,7 @@ class FullScreenAlarmWakeScreen extends ConsumerWidget {
       stage: cycle.currentStage,
       l10n: l10n,
       semantics: semantics,
+      isFakeCall: isFakeCall,
     );
 
     return Scaffold(
@@ -69,9 +76,20 @@ class FullScreenAlarmWakeScreen extends ConsumerWidget {
                   ),
                 ],
               ),
+              if (onReturnToDashboard != null) ...<Widget>[
+                const SizedBox(height: AppDimensions.spaceSm),
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: TextButton.icon(
+                    onPressed: onReturnToDashboard,
+                    icon: const Icon(Icons.dashboard_outlined),
+                    label: Text(l10n.wakeReturnToDashboardButton),
+                  ),
+                ),
+              ],
               const SizedBox(height: AppDimensions.spaceLg),
 
-              // Centerpiece Alarm Halo Card
+              // Centerpiece Fake-Call / Alarm Halo Card
               Container(
                 decoration: BoxDecoration(
                   color: theme.colorScheme.surfaceContainerLowest,
@@ -92,6 +110,19 @@ class FullScreenAlarmWakeScreen extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
+                    if (isFakeCall) ...<Widget>[
+                      Center(
+                        child: TameniStatusPill(
+                          icon: Icons.ring_volume_rounded,
+                          label: l10n.wakeIncomingCallBadge,
+                          foregroundColor: stageStyle.headlineColor,
+                          backgroundColor: stageStyle.surfaceColor,
+                          borderColor: stageStyle.borderColor,
+                          textStyle: theme.textTheme.titleSmall,
+                        ),
+                      ),
+                      const SizedBox(height: AppDimensions.spaceLg),
+                    ],
                     Center(
                       child: Container(
                         padding: const EdgeInsetsDirectional.all(
@@ -147,7 +178,7 @@ class FullScreenAlarmWakeScreen extends ConsumerWidget {
               ),
               const SizedBox(height: AppDimensions.spaceXl),
 
-              // Massive Signature Confirmation Button (120dp tall)
+              // Massive Signature Answer / Confirmation Button (120dp tall)
               DecoratedBox(
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(AppDimensions.radiusXl),
@@ -195,8 +226,10 @@ class FullScreenAlarmWakeScreen extends ConsumerWidget {
                             color: semantics.onSafe.withValues(alpha: 0.2),
                             shape: BoxShape.circle,
                           ),
-                          child: const Icon(
-                            Icons.check_circle_rounded,
+                          child: Icon(
+                            isFakeCall
+                                ? Icons.call_rounded
+                                : Icons.check_circle_rounded,
                             size: AppDimensions.elderButtonIconSize,
                           ),
                         ),
@@ -223,11 +256,12 @@ class FullScreenAlarmWakeScreen extends ConsumerWidget {
     required EscalationStage stage,
     required AppLocalizations l10n,
     required TameniSemanticColors semantics,
+    required bool isFakeCall,
   }) {
     switch (stage) {
       case EscalationStage.stage1Gentle:
         return _StagePresentation(
-          icon: Icons.wb_sunny_rounded,
+          icon: isFakeCall ? Icons.phone_in_talk_rounded : Icons.wb_sunny_rounded,
           headline: l10n.statusStage1Gentle,
           subtitle: l10n.wakeStage1Subtitle,
           surfaceColor: semantics.safeContainer,
@@ -239,7 +273,9 @@ class FullScreenAlarmWakeScreen extends ConsumerWidget {
         );
       case EscalationStage.stage2Reminder:
         return _StagePresentation(
-          icon: Icons.notifications_active_rounded,
+          icon: isFakeCall
+              ? Icons.ring_volume_rounded
+              : Icons.notifications_active_rounded,
           headline: l10n.statusStage2Reminder,
           subtitle: l10n.wakeStage2Subtitle,
           surfaceColor: semantics.warningContainer,

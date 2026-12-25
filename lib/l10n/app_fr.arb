@@ -295,5 +295,15 @@
     "pairingErrorNetwork":  "Serveur inaccessible pour verifier le code.",
     "caregiverRefreshRemoteTooltip":  "Actualiser l'etat du senior",
     "caregiverActiveRemoteSosBanner":  "ALERTE SOS ACTIVE de {elderName} !",
-    "caregiverLastLiveSyncBadge":  "Synchronise : {time}"
+    "caregiverLastLiveSyncBadge":  "Synchronise : {time}",
+    "wakeIncomingCallBadge":  "Appel de securite entrant — Sonnerie...",
+    "wakeReturnToDashboardButton":  "Retour au tableau de bord",
+    "caregiverSlotsCountBadge":  "{count} / {max} alarmes",
+    "caregiverTapSlotToEditHint":  "Appuyez sur une heure pour modifier ou sur × pour supprimer (jusqu'a 12/jour).",
+    "caregiverEscalationSpeedLabel":  "Vitesse d'escalade",
+    "caregiverSpeedFastTest":  "Test rapide (2m/2m/2m)",
+    "caregiverSpeedMedium":  "Moyen (10m/10m/10m)",
+    "caregiverSpeedStandard":  "Standard (30m/15m/15m)",
+    "caregiverQuickTestIn1MinButton":  "Alarme reelle dans 1 min",
+    "caregiverQuickTestScheduledMsg":  "Alarme programmee a {time} — patientez 1 min pour l'appel et la sonnerie."
 }

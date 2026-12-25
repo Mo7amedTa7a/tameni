@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:tameni/core/constants/alarm_constants.dart';
 import 'package:tameni/core/constants/storage_keys.dart';
 import 'package:tameni/core/theme/app_dimensions.dart';
 import 'package:tameni/core/theme/app_theme.dart';
@@ -13,6 +14,7 @@ import 'package:tameni/features/alarm_engine/data/services/native_alarm_feedback
 import 'package:tameni/features/alarm_engine/domain/entities/alarm_schedule_config.dart';
 import 'package:tameni/features/alarm_engine/domain/entities/alarm_time_slot.dart';
 import 'package:tameni/features/alarm_engine/domain/entities/device_heartbeat.dart';
+import 'package:tameni/features/alarm_engine/domain/entities/escalation_policy.dart';
 import 'package:tameni/features/alarm_engine/domain/entities/escalation_stage.dart';
 import 'package:tameni/features/alarm_engine/domain/entities/reminder_style.dart';
 import 'package:tameni/features/alarm_engine/domain/exceptions/schedule_overlap_exception.dart';
@@ -282,6 +284,13 @@ class _CaregiverDashboardScreenState
                             effectiveSchedule,
                             l10n,
                           ),
+                          onEditSlot: (slot) => _editSpecificSlot(
+                            context,
+                            ref,
+                            effectiveSchedule,
+                            slot,
+                            l10n,
+                          ),
                           onAddSlot: () => _addAlarmSlot(
                             context,
                             ref,
@@ -296,6 +305,25 @@ class _CaregiverDashboardScreenState
                                 .updateSchedule(updated);
                           },
                           onSelectPreset: () => _showIntervalPresetDialog(
+                            context,
+                            ref,
+                            effectiveSchedule,
+                            l10n,
+                          ),
+                          onChangePolicy: (policy) async {
+                            await ref
+                                .read(caregiverDashboardProvider.notifier)
+                                .updateSchedule(
+                                  effectiveSchedule.copyWith(policy: policy),
+                                );
+                            if (!context.mounted) return;
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(l10n.caregiverScheduleUpdatedMsg),
+                              ),
+                            );
+                          },
+                          onQuickTestIn1Min: () => _scheduleQuickTestIn1Min(
                             context,
                             ref,
                             effectiveSchedule,
@@ -449,21 +477,88 @@ class _CaregiverDashboardScreenState
     AlarmScheduleConfig schedule,
     AppLocalizations l10n,
   ) async {
+    await _editSpecificSlot(context, ref, schedule, schedule.slots.first, l10n);
+  }
+
+  Future<void> _editSpecificSlot(
+    BuildContext context,
+    WidgetRef ref,
+    AlarmScheduleConfig schedule,
+    AlarmTimeSlot targetSlot,
+    AppLocalizations l10n,
+  ) async {
     final picked = await showTimePicker(
       context: context,
       initialTime: TimeOfDay(
-        hour: schedule.hour,
-        minute: schedule.minute,
+        hour: targetSlot.hour,
+        minute: targetSlot.minute,
       ),
     );
     if (picked == null) return;
 
-    await ref.read(caregiverDashboardProvider.notifier).updateSchedule(
-          schedule.copyWith(hour: picked.hour, minute: picked.minute),
-        );
+    try {
+      final updated = schedule.withReplacedSlot(
+        targetSlot,
+        AlarmTimeSlot(hour: picked.hour, minute: picked.minute),
+      );
+      await ref.read(caregiverDashboardProvider.notifier).updateSchedule(updated);
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.caregiverScheduleUpdatedMsg)),
+      );
+    } on ScheduleOverlapException catch (ex) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(l10n.caregiverSlotOverlapError(ex.minimumGapMinutes)),
+        ),
+      );
+    }
+  }
+
+  Future<void> _scheduleQuickTestIn1Min(
+    BuildContext context,
+    WidgetRef ref,
+    AlarmScheduleConfig schedule,
+    AppLocalizations l10n,
+  ) async {
+    final nowLocal = ref.read(clockProvider)().toLocal();
+    final targetLocal = nowLocal.add(const Duration(minutes: 1));
+    final testSlot = AlarmTimeSlot(
+      hour: targetLocal.hour,
+      minute: targetLocal.minute,
+    );
+
+    // Keep existing non-overlapping slots and add the 1-minute test slot cleanly.
+    final fastPolicy = const EscalationPolicy(
+      stage1Duration: Duration(minutes: 2),
+      stage2Duration: Duration(minutes: 2),
+      stage3Duration: Duration(minutes: 2),
+    );
+    final candidateConfig = schedule.copyWith(
+      policy: fastPolicy,
+      reminderStyle: ReminderStyle.fullScreenCall,
+      isEnabled: true,
+    );
+    final compatibleExisting = candidateConfig.slots
+        .where(
+          (s) =>
+              s.circularDistanceMinutes(testSlot) >=
+              candidateConfig.minimumSlotGapMinutes,
+        )
+        .toList();
+    final updated = candidateConfig.copyWith(
+      slots: <AlarmTimeSlot>[...compatibleExisting, testSlot],
+    );
+
+    await ref.read(caregiverDashboardProvider.notifier).updateSchedule(updated);
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(l10n.caregiverScheduleUpdatedMsg)),
+      SnackBar(
+        content: Text(
+          l10n.caregiverQuickTestScheduledMsg(testSlot.formattedTime),
+        ),
+      ),
     );
   }
 
@@ -1134,9 +1229,12 @@ class _ScheduleCard extends StatelessWidget {
     required this.theme,
     required this.semantics,
     required this.onEditTime,
+    required this.onEditSlot,
     required this.onAddSlot,
     required this.onRemoveSlot,
     required this.onSelectPreset,
+    required this.onChangePolicy,
+    required this.onQuickTestIn1Min,
     required this.onChangeReminderStyle,
     required this.onChangeStage2Hours,
   });
@@ -1146,9 +1244,12 @@ class _ScheduleCard extends StatelessWidget {
   final ThemeData theme;
   final TameniSemanticColors semantics;
   final VoidCallback onEditTime;
+  final ValueChanged<AlarmTimeSlot> onEditSlot;
   final VoidCallback onAddSlot;
   final ValueChanged<AlarmTimeSlot> onRemoveSlot;
   final VoidCallback onSelectPreset;
+  final ValueChanged<EscalationPolicy> onChangePolicy;
+  final VoidCallback onQuickTestIn1Min;
   final ValueChanged<ReminderStyle> onChangeReminderStyle;
   final ValueChanged<int> onChangeStage2Hours;
 
@@ -1157,6 +1258,9 @@ class _ScheduleCard extends StatelessWidget {
     final policy = schedule.policy;
     final slots = schedule.slots;
     final stage2Hours = (schedule.stage2AfterMinutes / 60).round();
+    final isFast = policy.stage1Duration.inMinutes == 2;
+    final isMedium = policy.stage1Duration.inMinutes == 10;
+    final isStandard = policy.stage1Duration.inMinutes == 30;
     return Card(
       child: Padding(
         padding: AppDimensions.caregiverCardPadding,
@@ -1169,8 +1273,21 @@ class _ScheduleCard extends StatelessWidget {
               subtitle: l10n.caregiverDailyCheckInTime(
                 schedule.formattedAllSlots,
               ),
+              trailing: Chip(
+                label: Text(
+                  l10n.caregiverSlotsCountBadge(
+                    slots.length,
+                    AlarmConstants.maxDailyAlarmSlots,
+                  ),
+                ),
+              ),
             ),
-            const SizedBox(height: AppDimensions.spaceMd),
+            const SizedBox(height: AppDimensions.spaceSm),
+            Text(
+              l10n.caregiverTapSlotToEditHint,
+              style: theme.textTheme.bodySmall,
+            ),
+            const SizedBox(height: AppDimensions.spaceSm),
             Wrap(
               spacing: AppDimensions.spaceSm,
               runSpacing: AppDimensions.spaceSm,
@@ -1185,11 +1302,51 @@ class _ScheduleCard extends StatelessWidget {
                         slot.formattedTime,
                         style: theme.textTheme.titleSmall,
                       ),
+                      onPressed: () => onEditSlot(slot),
                       onDeleted:
                           slots.length > 1 ? () => onRemoveSlot(slot) : null,
                     ),
                   )
                   .toList(growable: false),
+            ),
+            const SizedBox(height: AppDimensions.spaceMd),
+            Text(
+              l10n.caregiverEscalationSpeedLabel,
+              style: theme.textTheme.titleSmall,
+            ),
+            const SizedBox(height: AppDimensions.spaceXs),
+            Wrap(
+              spacing: AppDimensions.spaceSm,
+              runSpacing: AppDimensions.spaceXs,
+              children: <Widget>[
+                ChoiceChip(
+                  label: Text(l10n.caregiverSpeedFastTest),
+                  selected: isFast,
+                  onSelected: (_) => onChangePolicy(
+                    const EscalationPolicy(
+                      stage1Duration: Duration(minutes: 2),
+                      stage2Duration: Duration(minutes: 2),
+                      stage3Duration: Duration(minutes: 2),
+                    ),
+                  ),
+                ),
+                ChoiceChip(
+                  label: Text(l10n.caregiverSpeedMedium),
+                  selected: isMedium,
+                  onSelected: (_) => onChangePolicy(
+                    const EscalationPolicy(
+                      stage1Duration: Duration(minutes: 10),
+                      stage2Duration: Duration(minutes: 10),
+                      stage3Duration: Duration(minutes: 10),
+                    ),
+                  ),
+                ),
+                ChoiceChip(
+                  label: Text(l10n.caregiverSpeedStandard),
+                  selected: isStandard,
+                  onSelected: (_) => onChangePolicy(const EscalationPolicy()),
+                ),
+              ],
             ),
             const SizedBox(height: AppDimensions.spaceSm),
             Container(
@@ -1270,6 +1427,12 @@ class _ScheduleCard extends StatelessWidget {
                   onPressed: onSelectPreset,
                   icon: const Icon(Icons.repeat_rounded),
                   label: Text(l10n.caregiverIntervalPresetButton),
+                ),
+                FilledButton.tonalIcon(
+                  key: const Key('caregiver_quick_test_1min_button'),
+                  onPressed: onQuickTestIn1Min,
+                  icon: const Icon(Icons.timer_rounded),
+                  label: Text(l10n.caregiverQuickTestIn1MinButton),
                 ),
               ],
             ),

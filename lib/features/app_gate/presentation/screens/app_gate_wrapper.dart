@@ -4,11 +4,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tameni/features/account/presentation/providers/account_providers.dart';
 import 'package:tameni/features/alarm_engine/presentation/providers/alarm_engine_providers.dart';
+import 'package:tameni/features/alarm_engine/presentation/screens/full_screen_alarm_wake_screen.dart';
 import 'package:tameni/features/app_gate/presentation/providers/app_gate_providers.dart';
 import 'package:tameni/features/app_gate/presentation/screens/app_status_screen.dart';
 import 'package:tameni/features/app_gate/presentation/screens/biometric_lock_screen.dart';
 import 'package:tameni/features/app_gate/presentation/screens/blocked_screen.dart';
 import 'package:tameni/features/app_gate/presentation/screens/clock_warning_screen.dart';
+import 'package:tameni/features/caregiver_dashboard/presentation/providers/caregiver_providers.dart';
 import 'package:tameni/features/caregiver_dashboard/presentation/screens/caregiver_dashboard_screen.dart';
 import 'package:tameni/features/elder_home/presentation/screens/elder_home_screen.dart';
 import 'package:tameni/features/pairing/domain/entities/app_mode.dart';
@@ -18,7 +20,7 @@ import 'package:tameni/features/sos/presentation/providers/sos_providers.dart';
 import 'package:tameni/features/sos/presentation/widgets/sos_countdown_sheet.dart';
 import 'package:tameni/l10n/app_localizations.dart';
 
-/// Top-level startup & security gate prioritizing live Elder alarms and handling Android widget intents.
+/// Top-level startup & security gate prioritizing live alarms and handling Android widget intents.
 class AppGateWrapper extends ConsumerStatefulWidget {
   const AppGateWrapper({super.key});
 
@@ -31,6 +33,7 @@ class _AppGateWrapperState extends ConsumerState<AppGateWrapper>
   final NativeSafetyBridge _nativeBridge = NativeSafetyBridge();
   Timer? _foregroundAlarmSyncTimer;
   bool _handlingAction = false;
+  String? _dismissedCaregiverWakeCycleId;
 
   @override
   void initState() {
@@ -40,8 +43,9 @@ class _AppGateWrapperState extends ConsumerState<AppGateWrapper>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       unawaited(_consumeInitialAction());
     });
+    // Check every 2 seconds while foregrounded so scheduled alarms ring right on `:00`.
     _foregroundAlarmSyncTimer = Timer.periodic(
-      const Duration(seconds: 15),
+      const Duration(seconds: 2),
       (_) {
         if (!mounted) return;
         unawaited(
@@ -116,14 +120,39 @@ class _AppGateWrapperState extends ConsumerState<AppGateWrapper>
     final pairingState = ref.watch(pairingControllerProvider).valueOrNull;
     final activeMode = pairingState?.appMode ?? AppMode.elder;
     final isCaregiverVerified = pairingState?.isCaregiverVerified ?? false;
+    final engineState = ref.watch(alarmEngineProvider).valueOrNull;
+    final activeCycle = engineState?.cycle;
+    final activeStage = activeCycle?.currentStage;
+    final isMonitoringRemote =
+        ref.watch(caregiverDashboardProvider).valueOrNull?.isMonitoringRemoteElder ??
+            false;
 
     // Senior safety rule: an active alarm wake screen in Elder Mode is NEVER blocked.
-    final activeStage =
-        ref.watch(alarmEngineProvider).valueOrNull?.cycle.currentStage;
     if (activeMode == AppMode.elder &&
         activeStage != null &&
         activeStage.requiresFullScreenWake) {
       return const ElderHomeScreen();
+    }
+
+    // Same-device testing: when a local scheduled alarm rings while on Caregiver Dashboard,
+    // pop up the full-screen Fake Call wake screen immediately (with a return-to-dashboard pill).
+    if (activeMode == AppMode.caregiver &&
+        !isMonitoringRemote &&
+        activeCycle != null &&
+        activeStage != null &&
+        activeStage.requiresFullScreenWake &&
+        _dismissedCaregiverWakeCycleId != activeCycle.cycleId) {
+      return FullScreenAlarmWakeScreen(
+        cycle: activeCycle,
+        reminderStyle: engineState!.schedule.reminderStyle,
+        onConfirmSafe: () async {
+          _dismissedCaregiverWakeCycleId = null;
+          await ref.read(alarmEngineProvider.notifier).confirmSafeFromAlarm();
+        },
+        onReturnToDashboard: () {
+          setState(() => _dismissedCaregiverWakeCycleId = activeCycle.cycleId);
+        },
+      );
     }
 
     final gateState =

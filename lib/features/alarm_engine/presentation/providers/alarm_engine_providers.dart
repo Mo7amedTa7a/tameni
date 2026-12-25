@@ -180,7 +180,13 @@ class AlarmEngineNotifier extends AsyncNotifier<AlarmEngineState> {
     }
 
     if (schedule.isEnabled) {
-      if (cycle.currentStage == EscalationStage.acknowledged) {
+      if (scheduler is NativeExactAlarmScheduler) {
+        await scheduler.scheduleAllDailySlots(
+          schedule: schedule,
+          activeCycle: cycle,
+          now: now,
+        );
+      } else if (cycle.currentStage == EscalationStage.acknowledged) {
         await scheduler.scheduleUpcomingSlotAlarm(
           nextSlotUtc: upcomingSlot.scheduledUtc,
           policy: schedule.policy,
@@ -298,7 +304,8 @@ class AlarmEngineNotifier extends AsyncNotifier<AlarmEngineState> {
     CheckInCycle updated = current.cycle;
     if (updated.currentStage == EscalationStage.acknowledged) {
       final dueSlot = current.schedule.latestDueSlotOnOrBefore(now);
-      if (dueSlot.scheduledUtc.isAfter(updated.scheduledAt) &&
+      if (dueSlot.cycleId != updated.cycleId &&
+          !dueSlot.scheduledUtc.isBefore(updated.scheduledAt) &&
           !now.isBefore(dueSlot.scheduledUtc)) {
         updated = await checkInRepo.initializeOrRestoreCycle(
           cycleId: dueSlot.cycleId,
@@ -318,6 +325,18 @@ class AlarmEngineNotifier extends AsyncNotifier<AlarmEngineState> {
     if (updated.currentStage == previousStage &&
         updated.cycleId == current.cycle.cycleId) {
       return;
+    }
+
+    if (updated.currentStage == EscalationStage.escalatedEmergency) {
+      await ref.read(exactAlarmSchedulerProvider).cancelCycleAlarms();
+      await _recordHistorySafely(updated, now);
+      await ref
+          .read(caregiverRepositoryProvider)
+          .tryTriggerRateLimitedEmergencyAlert(
+            cycleId: updated.cycleId,
+            now: now,
+          );
+      unawaited(flushOfflineQueue());
     }
 
     if (updated.currentStage.requiresLoudUrgentAlarm) {
@@ -353,11 +372,19 @@ class AlarmEngineNotifier extends AsyncNotifier<AlarmEngineState> {
     final updated = await checkInRepo.acknowledgeCheckIn(now: now);
     await scheduler.cancelCycleAlarms();
     if (current.schedule.isEnabled) {
-      final nextSlot = current.schedule.nextUpcomingSlotAfter(now);
-      await scheduler.scheduleUpcomingSlotAlarm(
-        nextSlotUtc: nextSlot.scheduledUtc,
-        policy: current.schedule.policy,
-      );
+      if (scheduler is NativeExactAlarmScheduler) {
+        await scheduler.scheduleAllDailySlots(
+          schedule: current.schedule,
+          activeCycle: updated,
+          now: now,
+        );
+      } else {
+        final nextSlot = current.schedule.nextUpcomingSlotAfter(now);
+        await scheduler.scheduleUpcomingSlotAlarm(
+          nextSlotUtc: nextSlot.scheduledUtc,
+          policy: current.schedule.policy,
+        );
+      }
     }
     await _recordHistorySafely(updated, now);
 
@@ -387,11 +414,19 @@ class AlarmEngineNotifier extends AsyncNotifier<AlarmEngineState> {
     final updated = await checkInRepo.acknowledgeProactively(now: now);
     await scheduler.cancelCycleAlarms();
     if (current.schedule.isEnabled) {
-      final nextSlot = current.schedule.nextUpcomingSlotAfter(now);
-      await scheduler.scheduleUpcomingSlotAlarm(
-        nextSlotUtc: nextSlot.scheduledUtc,
-        policy: current.schedule.policy,
-      );
+      if (scheduler is NativeExactAlarmScheduler) {
+        await scheduler.scheduleAllDailySlots(
+          schedule: current.schedule,
+          activeCycle: updated,
+          now: now,
+        );
+      } else {
+        final nextSlot = current.schedule.nextUpcomingSlotAfter(now);
+        await scheduler.scheduleUpcomingSlotAlarm(
+          nextSlotUtc: nextSlot.scheduledUtc,
+          policy: current.schedule.policy,
+        );
+      }
     }
     await _recordHistorySafely(updated, now);
 
@@ -516,22 +551,32 @@ class AlarmEngineNotifier extends AsyncNotifier<AlarmEngineState> {
     final scheduler = ref.read(exactAlarmSchedulerProvider);
 
     final nextOccurrence = newConfig.nextUpcomingSlotAfter(now);
-    final updatedCycle = current.cycle.currentStage == EscalationStage.idle
+    final isActivelyRinging =
+        current.cycle.currentStage.requiresFullScreenWake;
+    final updatedCycle = isActivelyRinging
         ? current.cycle.copyWith(
+            scheduledAt: nextOccurrence.scheduledUtc,
+          )
+        : CheckInCycle.initial(
             cycleId: nextOccurrence.cycleId,
             scheduledAt: nextOccurrence.scheduledUtc,
-            nextEscalationAt: nextOccurrence.scheduledUtc,
-          )
-        : current.cycle.copyWith(
-            scheduledAt: nextOccurrence.scheduledUtc,
+            createdAt: now,
           );
     await checkInRepo.saveCycle(updatedCycle);
 
     if (newConfig.isEnabled) {
-      await scheduler.scheduleCycleAlarms(
-        cycle: updatedCycle,
-        policy: newConfig.policy,
-      );
+      if (scheduler is NativeExactAlarmScheduler) {
+        await scheduler.scheduleAllDailySlots(
+          schedule: newConfig,
+          activeCycle: updatedCycle,
+          now: now,
+        );
+      } else {
+        await scheduler.scheduleCycleAlarms(
+          cycle: updatedCycle,
+          policy: newConfig.policy,
+        );
+      }
     } else {
       await scheduler.cancelCycleAlarms();
     }

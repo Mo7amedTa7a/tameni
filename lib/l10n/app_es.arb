@@ -295,5 +295,15 @@
     "pairingErrorNetwork":  "No se pudo verificar el codigo con el servidor.",
     "caregiverRefreshRemoteTooltip":  "Actualizar estado desde el servidor",
     "caregiverActiveRemoteSosBanner":  "EMERGENCIA SOS ACTIVA de {elderName}!",
-    "caregiverLastLiveSyncBadge":  "Sincronizado: {time}"
+    "caregiverLastLiveSyncBadge":  "Sincronizado: {time}",
+    "wakeIncomingCallBadge":  "Llamada de seguridad entrante — Sonando...",
+    "wakeReturnToDashboardButton":  "Volver al panel familiar",
+    "caregiverSlotsCountBadge":  "{count} / {max} alarmas",
+    "caregiverTapSlotToEditHint":  "Toca cualquier hora para editar o × para eliminar (hasta 12 diarias).",
+    "caregiverEscalationSpeedLabel":  "Velocidad de escalado",
+    "caregiverSpeedFastTest":  "Prueba rapida (2m/2m/2m)",
+    "caregiverSpeedMedium":  "Medio (10m/10m/10m)",
+    "caregiverSpeedStandard":  "Estandar (30m/15m/15m)",
+    "caregiverQuickTestIn1MinButton":  "Alarma real en 1 min",
+    "caregiverQuickTestScheduledMsg":  "Alarma programada para las {time} — espera 1 min para la llamada y el timbre."
 }

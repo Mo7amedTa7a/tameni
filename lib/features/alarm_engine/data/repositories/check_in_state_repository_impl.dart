@@ -58,8 +58,13 @@ class CheckInStateRepositoryImpl implements CheckInStateRepository {
       scheduledAt: scheduledAt,
       now: now,
     );
-    await saveCycle(created);
-    return created;
+    final reconciled = _stateMachine.reconcileAfterWakeOrReboot(
+      created,
+      now: now,
+      policy: policy,
+    );
+    await saveCycle(reconciled);
+    return reconciled;
   }
 
   @override

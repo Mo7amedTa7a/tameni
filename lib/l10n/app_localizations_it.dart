@@ -1032,4 +1032,40 @@ class AppLocalizationsIt extends AppLocalizations {
   String caregiverLastLiveSyncBadge(String time) {
     return 'Sincronizzato: $time';
   }
+
+  @override
+  String get wakeIncomingCallBadge =>
+      'Chiamata di sicurezza in arrivo — Squillo...';
+
+  @override
+  String get wakeReturnToDashboardButton => 'Torna alla dashboard';
+
+  @override
+  String caregiverSlotsCountBadge(int count, int max) {
+    return '$count / $max allarmi';
+  }
+
+  @override
+  String get caregiverTapSlotToEditHint =>
+      'Tocca un orario per modificarlo o × per rimuoverlo (fino a 12 al giorno).';
+
+  @override
+  String get caregiverEscalationSpeedLabel => 'Velocita di escalation';
+
+  @override
+  String get caregiverSpeedFastTest => 'Test rapido (2m/2m/2m)';
+
+  @override
+  String get caregiverSpeedMedium => 'Medio (10m/10m/10m)';
+
+  @override
+  String get caregiverSpeedStandard => 'Standard (30m/15m/15m)';
+
+  @override
+  String get caregiverQuickTestIn1MinButton => 'Allarme reale tra 1 min';
+
+  @override
+  String caregiverQuickTestScheduledMsg(String time) {
+    return 'Allarme impostato per le $time — attendi 1 min per la chiamata e la suoneria.';
+  }
 }

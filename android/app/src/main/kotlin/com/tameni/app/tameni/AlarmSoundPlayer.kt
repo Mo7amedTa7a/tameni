@@ -125,11 +125,20 @@ object AlarmSoundPlayer {
     }
 
     private fun startMediaPlayerRingtone(context: Context, urgent: Boolean): Boolean {
-        val candidateUris = listOfNotNull(
-            RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM),
-            RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE),
-            RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
-        )
+        val candidateUris = if (urgent) {
+            listOfNotNull(
+                RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM),
+                RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE),
+                RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+            )
+        } else {
+            // Prefer phone incoming call ringtone for fake-call Stage 1/2 wake experience
+            listOfNotNull(
+                RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE),
+                RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM),
+                RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+            )
+        }
 
         for (uri in candidateUris) {
             if (tryStartUri(context, uri, urgent)) {

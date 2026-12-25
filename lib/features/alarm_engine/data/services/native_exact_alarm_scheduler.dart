@@ -6,6 +6,7 @@ import 'package:tameni/core/constants/alarm_constants.dart';
 import 'package:tameni/core/utils/app_logger.dart';
 import 'package:tameni/features/alarm_engine/data/services/android_alarm_bridge.dart';
 import 'package:tameni/features/alarm_engine/domain/entities/alarm_permission_status.dart';
+import 'package:tameni/features/alarm_engine/domain/entities/alarm_schedule_config.dart';
 import 'package:tameni/features/alarm_engine/domain/entities/check_in_cycle.dart';
 import 'package:tameni/features/alarm_engine/domain/entities/escalation_policy.dart';
 import 'package:tameni/features/alarm_engine/domain/entities/escalation_stage.dart';
@@ -261,36 +262,136 @@ class NativeExactAlarmScheduler implements ExactAlarmScheduler {
 
   @override
   Future<void> cancelCycleAlarms() async {
-    const alarmIds = <int>[
+    const baseIds = <int>[
       AlarmConstants.stage1AlarmId,
       AlarmConstants.stage2AlarmId,
       AlarmConstants.stage3AlarmId,
       AlarmConstants.emergencyAlarmId,
     ];
 
-    for (final id in alarmIds) {
-      try {
-        await _notifications.cancel(id: id);
-      } catch (error, stackTrace) {
-        AppLogger.error(
-          _logTag,
-          'Failed to cancel notification id=$id',
-          error: error,
-          stackTrace: stackTrace,
-        );
-      }
-      if (_isAndroid) {
+    for (var slotIdx = 0; slotIdx <= AlarmConstants.maxDailyAlarmSlots; slotIdx++) {
+      for (final baseId in baseIds) {
+        final id = slotIdx == 0
+            ? baseId
+            : AlarmConstants.stageAlarmIdForSlot(slotIdx, baseId);
         try {
-          await cancelAndroidExactWakeAlarm(id);
+          await _notifications.cancel(id: id);
         } catch (error, stackTrace) {
           AppLogger.error(
             _logTag,
-            'Failed to cancel AndroidAlarmManager id=$id',
+            'Failed to cancel notification id=$id',
             error: error,
             stackTrace: stackTrace,
           );
         }
+        if (_isAndroid) {
+          try {
+            await cancelAndroidExactWakeAlarm(id);
+          } catch (error, stackTrace) {
+            AppLogger.error(
+              _logTag,
+              'Failed to cancel AndroidAlarmManager id=$id',
+              error: error,
+              stackTrace: stackTrace,
+            );
+          }
+        }
       }
+    }
+  }
+
+  /// Pre-schedules ALL configured daily slots in native Android AlarmManager + exact notifications.
+  Future<void> scheduleAllDailySlots({
+    required AlarmScheduleConfig schedule,
+    required CheckInCycle activeCycle,
+    required DateTime now,
+  }) async {
+    await initialize();
+    await cancelCycleAlarms();
+    if (!schedule.isEnabled) return;
+
+    final l10n = lookupAppLocalizations(_fallbackLocale);
+    final nowUtc = now.toUtc();
+    final localNow = now.toLocal();
+
+    // 1. Schedule remaining stages of the active cycle if not acknowledged.
+    if (activeCycle.currentStage != EscalationStage.acknowledged &&
+        activeCycle.currentStage != EscalationStage.escalatedEmergency) {
+      await scheduleCycleAlarms(cycle: activeCycle, policy: schedule.policy);
+    }
+
+    // 2. Schedule every upcoming slot occurrence across today & tomorrow (up to 12 slots/day).
+    var slotIndex = 1;
+    for (final slot in schedule.slots) {
+      if (slotIndex > AlarmConstants.maxDailyAlarmSlots) break;
+      var candidateLocal = DateTime(
+        localNow.year,
+        localNow.month,
+        localNow.day,
+        slot.hour,
+        slot.minute,
+      );
+      if (!candidateLocal.isAfter(localNow)) {
+        candidateLocal = candidateLocal.add(const Duration(days: 1));
+      }
+      final candidateUtc = candidateLocal.toUtc();
+      // Skip if identical to the active non-acknowledged cycle already scheduled at slotIndex=0.
+      if (activeCycle.currentStage != EscalationStage.acknowledged &&
+          activeCycle.scheduledAt.toUtc().difference(candidateUtc).abs() <
+              const Duration(minutes: 1)) {
+        continue;
+      }
+
+      final stage1At = candidateUtc;
+      final stage2At = stage1At.add(schedule.policy.stage1Duration);
+      final stage3At = stage2At.add(schedule.policy.stage2Duration);
+      final emergencyAt = stage3At.add(schedule.policy.stage3Duration);
+
+      await _scheduleStage(
+        alarmId: AlarmConstants.stageAlarmIdForSlot(
+          slotIndex,
+          AlarmConstants.stage1AlarmId,
+        ),
+        whenUtc: stage1At,
+        nowUtc: nowUtc,
+        title: l10n.appTitle,
+        body: l10n.statusStage1Gentle,
+        isUrgent: false,
+      );
+      await _scheduleStage(
+        alarmId: AlarmConstants.stageAlarmIdForSlot(
+          slotIndex,
+          AlarmConstants.stage2AlarmId,
+        ),
+        whenUtc: stage2At,
+        nowUtc: nowUtc,
+        title: l10n.appTitle,
+        body: l10n.statusStage2Reminder,
+        isUrgent: false,
+      );
+      await _scheduleStage(
+        alarmId: AlarmConstants.stageAlarmIdForSlot(
+          slotIndex,
+          AlarmConstants.stage3AlarmId,
+        ),
+        whenUtc: stage3At,
+        nowUtc: nowUtc,
+        title: l10n.appTitle,
+        body: l10n.statusStage3Urgent,
+        isUrgent: true,
+      );
+      await _scheduleStage(
+        alarmId: AlarmConstants.stageAlarmIdForSlot(
+          slotIndex,
+          AlarmConstants.emergencyAlarmId,
+        ),
+        whenUtc: emergencyAt,
+        nowUtc: nowUtc,
+        title: l10n.appTitle,
+        body: l10n.statusEscalatedEmergency,
+        isUrgent: true,
+      );
+      slotIndex++;
     }
   }
 

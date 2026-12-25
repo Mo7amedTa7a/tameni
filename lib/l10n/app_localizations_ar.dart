@@ -1028,4 +1028,39 @@ class AppLocalizationsAr extends AppLocalizations {
   String caregiverLastLiveSyncBadge(String time) {
     return 'آخر تحديث مباشر: $time';
   }
+
+  @override
+  String get wakeIncomingCallBadge => 'مكالمة اطمئنان واردة — جاري الرنين...';
+
+  @override
+  String get wakeReturnToDashboardButton => 'العودة للوحة المتابع';
+
+  @override
+  String caregiverSlotsCountBadge(int count, int max) {
+    return '$count من $max مواعيد';
+  }
+
+  @override
+  String get caregiverTapSlotToEditHint =>
+      'اضغط على أي موعد لتعديله، أو اضغط × لحذفه، ويمكنك إضافة حتى 12 موعداً يومياً.';
+
+  @override
+  String get caregiverEscalationSpeedLabel => 'سرعة التصعيد بين المراحل';
+
+  @override
+  String get caregiverSpeedFastTest => 'سريع للتجربة (2د/2د/2د)';
+
+  @override
+  String get caregiverSpeedMedium => 'متوسط (10د/10د/10د)';
+
+  @override
+  String get caregiverSpeedStandard => 'قياسي (30د/15د/15د)';
+
+  @override
+  String get caregiverQuickTestIn1MinButton => 'منبه تجريبي بعد دقيقة';
+
+  @override
+  String caregiverQuickTestScheduledMsg(String time) {
+    return 'تم ضبط منبه حقيقي في $time — انتظر دقيقة وستبدأ المكالمة الوهمية والصوت تلقائياً.';
+  }
 }

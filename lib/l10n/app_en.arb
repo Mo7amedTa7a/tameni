@@ -337,5 +337,26 @@
     "placeholders": {
       "time": { "type": "String" }
     }
+  },
+  "wakeIncomingCallBadge": "Incoming Safety Call — Ringing...",
+  "wakeReturnToDashboardButton": "Back to Caregiver Dashboard",
+  "caregiverSlotsCountBadge": "{count} / {max} slots",
+  "@caregiverSlotsCountBadge": {
+    "placeholders": {
+      "count": { "type": "int" },
+      "max": { "type": "int" }
+    }
+  },
+  "caregiverTapSlotToEditHint": "Tap any time chip to edit, or × to remove (up to 12 daily alarms).",
+  "caregiverEscalationSpeedLabel": "Escalation Speed",
+  "caregiverSpeedFastTest": "Fast Test (2m/2m/2m)",
+  "caregiverSpeedMedium": "Medium (10m/10m/10m)",
+  "caregiverSpeedStandard": "Standard (30m/15m/15m)",
+  "caregiverQuickTestIn1MinButton": "Real Alarm in 1 Min",
+  "caregiverQuickTestScheduledMsg": "Real alarm scheduled for {time} — wait 1 minute for the fake call & ringtone.",
+  "@caregiverQuickTestScheduledMsg": {
+    "placeholders": {
+      "time": { "type": "String" }
+    }
   }
 }

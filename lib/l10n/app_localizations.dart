@@ -1881,6 +1881,66 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'آخر تحديث مباشر: {time}'**
   String caregiverLastLiveSyncBadge(String time);
+
+  /// No description provided for @wakeIncomingCallBadge.
+  ///
+  /// In ar, this message translates to:
+  /// **'مكالمة اطمئنان واردة — جاري الرنين...'**
+  String get wakeIncomingCallBadge;
+
+  /// No description provided for @wakeReturnToDashboardButton.
+  ///
+  /// In ar, this message translates to:
+  /// **'العودة للوحة المتابع'**
+  String get wakeReturnToDashboardButton;
+
+  /// No description provided for @caregiverSlotsCountBadge.
+  ///
+  /// In ar, this message translates to:
+  /// **'{count} من {max} مواعيد'**
+  String caregiverSlotsCountBadge(int count, int max);
+
+  /// No description provided for @caregiverTapSlotToEditHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'اضغط على أي موعد لتعديله، أو اضغط × لحذفه، ويمكنك إضافة حتى 12 موعداً يومياً.'**
+  String get caregiverTapSlotToEditHint;
+
+  /// No description provided for @caregiverEscalationSpeedLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'سرعة التصعيد بين المراحل'**
+  String get caregiverEscalationSpeedLabel;
+
+  /// No description provided for @caregiverSpeedFastTest.
+  ///
+  /// In ar, this message translates to:
+  /// **'سريع للتجربة (2د/2د/2د)'**
+  String get caregiverSpeedFastTest;
+
+  /// No description provided for @caregiverSpeedMedium.
+  ///
+  /// In ar, this message translates to:
+  /// **'متوسط (10د/10د/10د)'**
+  String get caregiverSpeedMedium;
+
+  /// No description provided for @caregiverSpeedStandard.
+  ///
+  /// In ar, this message translates to:
+  /// **'قياسي (30د/15د/15د)'**
+  String get caregiverSpeedStandard;
+
+  /// No description provided for @caregiverQuickTestIn1MinButton.
+  ///
+  /// In ar, this message translates to:
+  /// **'منبه تجريبي بعد دقيقة'**
+  String get caregiverQuickTestIn1MinButton;
+
+  /// No description provided for @caregiverQuickTestScheduledMsg.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم ضبط منبه حقيقي في {time} — انتظر دقيقة وستبدأ المكالمة الوهمية والصوت تلقائياً.'**
+  String caregiverQuickTestScheduledMsg(String time);
 }
 
 class _AppLocalizationsDelegate

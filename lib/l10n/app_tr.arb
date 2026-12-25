@@ -295,5 +295,15 @@
     "pairingErrorNetwork":  "Kod dogrulamasi icin sunucuya ulasilamadi.",
     "caregiverRefreshRemoteTooltip":  "Durumu sunucudan yenile",
     "caregiverActiveRemoteSosBanner":  "{elderName} icin AKTIF ACIL SOS!",
-    "caregiverLastLiveSyncBadge":  "Canli senkron: {time}"
+    "caregiverLastLiveSyncBadge":  "Canli senkron: {time}",
+    "wakeIncomingCallBadge":  "Gelen Guvenlik Araması — Caliyor...",
+    "wakeReturnToDashboardButton":  "Bakici Paneline Don",
+    "caregiverSlotsCountBadge":  "{count} / {max} alarm",
+    "caregiverTapSlotToEditHint":  "Duzenlemek icin saate dokunun veya silmek icin × basin (gunde 12'ye kadar).",
+    "caregiverEscalationSpeedLabel":  "Yukseltme Hizi",
+    "caregiverSpeedFastTest":  "Hizli Test (2d/2d/2d)",
+    "caregiverSpeedMedium":  "Orta (10d/10d/10d)",
+    "caregiverSpeedStandard":  "Standart (30d/15d/15d)",
+    "caregiverQuickTestIn1MinButton":  "1 Dk Sonra Gercek Alarm",
+    "caregiverQuickTestScheduledMsg":  "{time} icin gercek alarm kuruldu — arama ve zil sesi 1 dakika icinde calacak."
 }

@@ -1029,4 +1029,39 @@ class AppLocalizationsTr extends AppLocalizations {
   String caregiverLastLiveSyncBadge(String time) {
     return 'Canli senkron: $time';
   }
+
+  @override
+  String get wakeIncomingCallBadge => 'Gelen Guvenlik Araması — Caliyor...';
+
+  @override
+  String get wakeReturnToDashboardButton => 'Bakici Paneline Don';
+
+  @override
+  String caregiverSlotsCountBadge(int count, int max) {
+    return '$count / $max alarm';
+  }
+
+  @override
+  String get caregiverTapSlotToEditHint =>
+      'Duzenlemek icin saate dokunun veya silmek icin × basin (gunde 12\'ye kadar).';
+
+  @override
+  String get caregiverEscalationSpeedLabel => 'Yukseltme Hizi';
+
+  @override
+  String get caregiverSpeedFastTest => 'Hizli Test (2d/2d/2d)';
+
+  @override
+  String get caregiverSpeedMedium => 'Orta (10d/10d/10d)';
+
+  @override
+  String get caregiverSpeedStandard => 'Standart (30d/15d/15d)';
+
+  @override
+  String get caregiverQuickTestIn1MinButton => '1 Dk Sonra Gercek Alarm';
+
+  @override
+  String caregiverQuickTestScheduledMsg(String time) {
+    return '$time icin gercek alarm kuruldu — arama ve zil sesi 1 dakika icinde calacak.';
+  }
 }

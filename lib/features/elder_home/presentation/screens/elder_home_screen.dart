@@ -62,6 +62,7 @@ class ElderHomeScreen extends ConsumerWidget {
         if (engine.cycle.currentStage.canBeAcknowledged) {
           return FullScreenAlarmWakeScreen(
             cycle: engine.cycle,
+            reminderStyle: engine.schedule.reminderStyle,
             onConfirmSafe: notifier.confirmSafeFromAlarm,
           );
         }

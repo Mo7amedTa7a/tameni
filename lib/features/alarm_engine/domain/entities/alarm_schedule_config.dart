@@ -165,6 +165,21 @@ class AlarmScheduleConfig {
     return copyWith(slots: remaining);
   }
 
+  AlarmScheduleConfig withReplacedSlot(
+    AlarmTimeSlot oldSlot,
+    AlarmTimeSlot newSlot,
+  ) {
+    final others = slots.where((item) => item != oldSlot).toList();
+    for (final existing in others) {
+      if (existing.circularDistanceMinutes(newSlot) < minimumSlotGapMinutes) {
+        throw ScheduleOverlapException(
+          minimumGapMinutes: minimumSlotGapMinutes,
+        );
+      }
+    }
+    return copyWith(slots: <AlarmTimeSlot>[...others, newSlot]);
+  }
+
   AlarmScheduleConfig withValidatedSlots(List<AlarmTimeSlot> candidateSlots) {
     final normalized = _normalizeSlots(candidateSlots);
     for (var i = 0; i < normalized.length; i++) {

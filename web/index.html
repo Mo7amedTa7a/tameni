@@ -82,12 +82,16 @@
 
       function triggerPulse(audioCtx, urgent) {
         if (urgent) {
-          playToneBurst(audioCtx, 880, 0.00, 0.18, 0.45, 'sawtooth');
-          playToneBurst(audioCtx, 1046.5, 0.20, 0.18, 0.45, 'sawtooth');
-          playToneBurst(audioCtx, 880, 0.40, 0.18, 0.45, 'sawtooth');
+          // Loud urgent alarm siren cadence
+          playToneBurst(audioCtx, 880, 0.00, 0.18, 0.55, 'sawtooth');
+          playToneBurst(audioCtx, 1174.66, 0.20, 0.18, 0.55, 'sawtooth');
+          playToneBurst(audioCtx, 880, 0.40, 0.18, 0.55, 'sawtooth');
         } else {
-          playToneBurst(audioCtx, 659.25, 0.00, 0.28, 0.35, 'triangle');
-          playToneBurst(audioCtx, 880.00, 0.30, 0.36, 0.35, 'triangle');
+          // Realistic warm incoming phone call ringtone cadence (ring-ring ... pause)
+          playToneBurst(audioCtx, 440, 0.00, 0.34, 0.36, 'triangle');
+          playToneBurst(audioCtx, 480, 0.00, 0.34, 0.30, 'sine');
+          playToneBurst(audioCtx, 659.25, 0.40, 0.36, 0.38, 'triangle');
+          playToneBurst(audioCtx, 880.00, 0.40, 0.36, 0.24, 'sine');
         }
       }
 
@@ -98,7 +102,7 @@
         triggerPulse(audioCtx, Boolean(urgent));
         loopTimer = setInterval(function () {
           triggerPulse(audioCtx, Boolean(urgent));
-        }, urgent ? 750 : 1150);
+        }, urgent ? 750 : 1450);
 
         if (maxDurationMs && maxDurationMs > 0) {
           stopTimer = setTimeout(stopAlarm, maxDurationMs);

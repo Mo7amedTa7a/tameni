@@ -430,5 +430,26 @@
     "placeholders": {
       "time": { "type": "String" }
     }
+  },
+  "wakeIncomingCallBadge": "مكالمة اطمئنان واردة — جاري الرنين...",
+  "wakeReturnToDashboardButton": "العودة للوحة المتابع",
+  "caregiverSlotsCountBadge": "{count} من {max} مواعيد",
+  "@caregiverSlotsCountBadge": {
+    "placeholders": {
+      "count": { "type": "int" },
+      "max": { "type": "int" }
+    }
+  },
+  "caregiverTapSlotToEditHint": "اضغط على أي موعد لتعديله، أو اضغط × لحذفه، ويمكنك إضافة حتى 12 موعداً يومياً.",
+  "caregiverEscalationSpeedLabel": "سرعة التصعيد بين المراحل",
+  "caregiverSpeedFastTest": "سريع للتجربة (2د/2د/2د)",
+  "caregiverSpeedMedium": "متوسط (10د/10د/10د)",
+  "caregiverSpeedStandard": "قياسي (30د/15د/15د)",
+  "caregiverQuickTestIn1MinButton": "منبه تجريبي بعد دقيقة",
+  "caregiverQuickTestScheduledMsg": "تم ضبط منبه حقيقي في {time} — انتظر دقيقة وستبدأ المكالمة الوهمية والصوت تلقائياً.",
+  "@caregiverQuickTestScheduledMsg": {
+    "placeholders": {
+      "time": { "type": "String" }
+    }
   }
 }

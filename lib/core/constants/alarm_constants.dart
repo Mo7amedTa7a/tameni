@@ -21,8 +21,8 @@ abstract final class AlarmConstants {
   /// Safety buffer added after all escalation stages before the next daily slot.
   static const int minSlotBufferMinutes = 15;
 
-  /// Maximum number of daily check-in slots allowed per elder.
-  static const int maxDailyAlarmSlots = 8;
+  /// Maximum number of daily check-in slots allowed per elder (matches backend limit).
+  static const int maxDailyAlarmSlots = 12;
 
   /// Deterministic native alarm ID helper per daily slot index.
   static int stageAlarmIdForSlot(int slotIndex, int baseStageId) =>

@@ -1033,4 +1033,40 @@ class AppLocalizationsEs extends AppLocalizations {
   String caregiverLastLiveSyncBadge(String time) {
     return 'Sincronizado: $time';
   }
+
+  @override
+  String get wakeIncomingCallBadge =>
+      'Llamada de seguridad entrante — Sonando...';
+
+  @override
+  String get wakeReturnToDashboardButton => 'Volver al panel familiar';
+
+  @override
+  String caregiverSlotsCountBadge(int count, int max) {
+    return '$count / $max alarmas';
+  }
+
+  @override
+  String get caregiverTapSlotToEditHint =>
+      'Toca cualquier hora para editar o × para eliminar (hasta 12 diarias).';
+
+  @override
+  String get caregiverEscalationSpeedLabel => 'Velocidad de escalado';
+
+  @override
+  String get caregiverSpeedFastTest => 'Prueba rapida (2m/2m/2m)';
+
+  @override
+  String get caregiverSpeedMedium => 'Medio (10m/10m/10m)';
+
+  @override
+  String get caregiverSpeedStandard => 'Estandar (30m/15m/15m)';
+
+  @override
+  String get caregiverQuickTestIn1MinButton => 'Alarma real en 1 min';
+
+  @override
+  String caregiverQuickTestScheduledMsg(String time) {
+    return 'Alarma programada para las $time — espera 1 min para la llamada y el timbre.';
+  }
 }
