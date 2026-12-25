@@ -3,7 +3,10 @@ const CaregiverAlert = require('../models/CaregiverAlert');
 const CheckInCycle = require('../models/CheckInCycle');
 const Elder = require('../models/Elder');
 const SecurityAuditLog = require('../models/SecurityAuditLog');
-const { dispatchEmergencyToContacts } = require('./emergencyDispatcher');
+const {
+  dispatchEmergencyToContacts,
+  dispatchStage2PersonalMessages,
+} = require('./emergencyDispatcher');
 
 function formatCycleId(localDate, hour, minute) {
   const y = localDate.getUTCFullYear();
@@ -152,7 +155,48 @@ async function runWatchdogSweep({
     }
   }
 
-  return { escalatedCycles };
+  const stage2DispatchedCycles = [];
+  const pendingStage2Cycles = await CheckInCycle.find({
+    currentStage: 'ESCALATED_EMERGENCY',
+    stage2DispatchedAt: null,
+    escalatedAt: { $ne: null },
+  });
+
+  for (const cycle of pendingStage2Cycles) {
+    const elder = await Elder.findOne({ elderId: cycle.elderId }).lean();
+    if (!elder) continue;
+    const stage2DelayMinutes = elder.schedule?.stage2AfterMinutes ?? 2880;
+    const elapsedMs = now.getTime() - new Date(cycle.escalatedAt).getTime();
+    if (elapsedMs < stage2DelayMinutes * 60_000) {
+      continue;
+    }
+
+    cycle.stage2DispatchedAt = now;
+    await cycle.save();
+
+    const deliveries = await dispatchStage2PersonalMessages({
+      elder,
+      cycleId: cycle.cycleId,
+      fetchImpl,
+    });
+
+    if (deliveries.length > 0) {
+      await CaregiverAlert.create({
+        elderId: elder.elderId,
+        cycleId: cycle.cycleId,
+        type: 'ESCALATED_EMERGENCY',
+        message: `Stage-2 personal messages dispatched (${cycle.cycleId}).`,
+        deliveries,
+        createdAt: now,
+      });
+    }
+    stage2DispatchedCycles.push({
+      elderId: elder.elderId,
+      cycleId: cycle.cycleId,
+    });
+  }
+
+  return { escalatedCycles, stage2DispatchedCycles };
 }
 
 function startWatchdogLoop(intervalMs = 60_000) {

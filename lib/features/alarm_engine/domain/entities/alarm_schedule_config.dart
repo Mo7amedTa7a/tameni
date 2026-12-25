@@ -1,6 +1,7 @@
 import 'package:tameni/core/constants/alarm_constants.dart';
 import 'package:tameni/features/alarm_engine/domain/entities/alarm_time_slot.dart';
 import 'package:tameni/features/alarm_engine/domain/entities/escalation_policy.dart';
+import 'package:tameni/features/alarm_engine/domain/entities/reminder_style.dart';
 import 'package:tameni/features/alarm_engine/domain/exceptions/schedule_overlap_exception.dart';
 
 /// Resolved occurrence of a specific daily slot with its deterministic cycle ID.
@@ -24,6 +25,8 @@ class AlarmScheduleConfig {
     List<AlarmTimeSlot>? slots,
     this.isEnabled = true,
     this.policy = const EscalationPolicy(),
+    this.reminderStyle = ReminderStyle.fullScreenCall,
+    this.stage2AfterMinutes = 2880,
     required this.updatedAt,
     required this.updatedByActorId,
   }) : slots = _normalizeSlots(
@@ -33,6 +36,8 @@ class AlarmScheduleConfig {
   final List<AlarmTimeSlot> slots;
   final bool isEnabled;
   final EscalationPolicy policy;
+  final ReminderStyle reminderStyle;
+  final int stage2AfterMinutes;
   final DateTime updatedAt;
   final String updatedByActorId;
 
@@ -181,6 +186,8 @@ class AlarmScheduleConfig {
     List<AlarmTimeSlot>? slots,
     bool? isEnabled,
     EscalationPolicy? policy,
+    ReminderStyle? reminderStyle,
+    int? stage2AfterMinutes,
     DateTime? updatedAt,
     String? updatedByActorId,
   }) {
@@ -199,6 +206,8 @@ class AlarmScheduleConfig {
       slots: resolvedSlots,
       isEnabled: isEnabled ?? this.isEnabled,
       policy: policy ?? this.policy,
+      reminderStyle: reminderStyle ?? this.reminderStyle,
+      stage2AfterMinutes: stage2AfterMinutes ?? this.stage2AfterMinutes,
       updatedAt: updatedAt ?? this.updatedAt,
       updatedByActorId: updatedByActorId ?? this.updatedByActorId,
     );
@@ -211,6 +220,8 @@ class AlarmScheduleConfig {
         _slotsEqual(other.slots, slots) &&
         other.isEnabled == isEnabled &&
         other.policy == policy &&
+        other.reminderStyle == reminderStyle &&
+        other.stage2AfterMinutes == stage2AfterMinutes &&
         other.updatedAt == updatedAt &&
         other.updatedByActorId == updatedByActorId;
   }
@@ -220,6 +231,8 @@ class AlarmScheduleConfig {
         Object.hashAll(slots),
         isEnabled,
         policy,
+        reminderStyle,
+        stage2AfterMinutes,
         updatedAt,
         updatedByActorId,
       );

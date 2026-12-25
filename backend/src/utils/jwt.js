@@ -1,9 +1,9 @@
 const jwt = require('jsonwebtoken');
 const { getEnv } = require('../config/env');
 
-function signToken({ sub, role, elderId, expiresIn = '30d' }) {
+function signToken({ sub, role, elderId, tokenVersion = 1, expiresIn = '30d' }) {
   const { jwtSecret } = getEnv();
-  return jwt.sign({ sub, role, elderId }, jwtSecret, {
+  return jwt.sign({ sub, role, elderId, tv: tokenVersion }, jwtSecret, {
     algorithm: 'HS256',
     expiresIn,
   });

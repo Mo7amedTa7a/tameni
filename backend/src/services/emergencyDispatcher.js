@@ -2,6 +2,7 @@ const { getEnv } = require('../config/env');
 const EmergencyContact = require('../models/EmergencyContact');
 const SecurityAuditLog = require('../models/SecurityAuditLog');
 const { sendFcmToPairedCaregivers } = require('./fcmService');
+const { createStatusLink } = require('./statusLinkService');
 
 function escapeXml(str) {
   return String(str)
@@ -20,8 +21,10 @@ function escapeXml(str) {
 async function dispatchEmergencyToContacts({
   elder,
   cycleId,
+  sosId = null,
   reason = 'unacknowledged_escalation',
   emergencyLocation = null,
+  statusUrl = null,
   fetchImpl = globalThis.fetch,
   messagingImpl = null,
 }) {
@@ -40,8 +43,24 @@ async function dispatchEmergencyToContacts({
     ? `https://maps.google.com/?q=${emergencyLocation.latitude},${emergencyLocation.longitude}`
     : null;
 
+  let resolvedStatusUrl = statusUrl;
+  if (!resolvedStatusUrl) {
+    try {
+      const createdLink = await createStatusLink({
+        elderId: elder.elderId,
+        cycleId,
+        sosId,
+        kind: sosId ? 'sos' : 'check_in_escalation',
+      });
+      resolvedStatusUrl = createdLink.statusUrl;
+    } catch (_) {
+      resolvedStatusUrl = null;
+    }
+  }
+
   const baseMessage =
     `تنبيه طوارئ من تطبيق طمّني: لم يستجب "${elder.deviceName}" لمنبه الاطمئنان (${cycleId || 'فوري'}). يرجى التواصل فوراً.` +
+    (resolvedStatusUrl ? ` الحالة: ${resolvedStatusUrl}` : '') +
     (mapsLink ? ` الموقع: ${mapsLink}` : '');
 
   const deliveries = [];
@@ -268,9 +287,11 @@ async function dispatchEmergencyToContacts({
     title: '🚨 طوارئ طمّني',
     body: baseMessage,
     data: {
-      type: 'ESCALATED_EMERGENCY',
+      type: sosId ? 'SOS_EMERGENCY' : 'ESCALATED_EMERGENCY',
       elderId: elder.elderId,
       cycleId: String(cycleId || ''),
+      ...(sosId ? { sosId: String(sosId) } : {}),
+      ...(resolvedStatusUrl ? { statusUrl: resolvedStatusUrl } : {}),
       ...(mapsLink ? { mapsLink } : {}),
     },
     isEmergency: true,
@@ -297,4 +318,111 @@ async function dispatchEmergencyToContacts({
   return deliveries;
 }
 
-module.exports = { dispatchEmergencyToContacts };
+/**
+ * Stage-2 follow-up dispatch: delivers each contact's private personal message
+ * after prolonged non-response (`stage2AfterMinutes`) without logging message text.
+ */
+async function dispatchStage2PersonalMessages({
+  elder,
+  cycleId,
+  fetchImpl = globalThis.fetch,
+  messagingImpl = null,
+}) {
+  const env = getEnv();
+  const contacts = await EmergencyContact.find({
+    elderId: elder.elderId,
+    personalMessage: { $nin: [null, ''] },
+  })
+    .sort({ createdAt: 1 })
+    .lean();
+
+  if (contacts.length === 0) {
+    return [];
+  }
+
+  const deliveries = [];
+  const now = new Date();
+  const hasTwilio =
+    Boolean(env.twilioAccountSid) &&
+    Boolean(env.twilioAuthToken) &&
+    Boolean(env.twilioFromNumber) &&
+    typeof fetchImpl === 'function';
+
+  for (const contact of contacts) {
+    const personalBody = `رسالة شخصية من "${elder.deviceName}" عبر تطبيق طمّني (${contact.name}): ${contact.personalMessage}`;
+    if (hasTwilio) {
+      const authHeader =
+        'Basic ' +
+        Buffer.from(`${env.twilioAccountSid}:${env.twilioAuthToken}`).toString(
+          'base64'
+        );
+      try {
+        const smsRes = await fetchImpl(
+          `https://api.twilio.com/2010-04-01/Accounts/${env.twilioAccountSid}/Messages.json`,
+          {
+            method: 'POST',
+            headers: {
+              Authorization: authHeader,
+              'Content-Type': 'application/x-www-form-urlencoded',
+            },
+            body: new URLSearchParams({
+              To: contact.e164Phone,
+              From: env.twilioFromNumber,
+              Body: personalBody,
+            }).toString(),
+          }
+        );
+        deliveries.push({
+          channel: 'stage2_twilio_sms',
+          maskedRecipient: contact.maskedPhone,
+          status: smsRes.ok ? 'dispatched' : `http_${smsRes.status}`,
+          timestamp: now,
+        });
+      } catch (_) {
+        deliveries.push({
+          channel: 'stage2_twilio_sms',
+          maskedRecipient: contact.maskedPhone,
+          status: 'network_error',
+          timestamp: now,
+        });
+      }
+    } else {
+      deliveries.push({
+        channel: 'stage2_personal_message_simulated',
+        maskedRecipient: contact.maskedPhone,
+        status: 'simulated',
+        timestamp: now,
+      });
+    }
+  }
+
+  const fcmDeliveries = await sendFcmToPairedCaregivers({
+    elderId: elder.elderId,
+    title: '📩 رسالة المرحلة الثانية — طمّني',
+    body: `تم تفعيل إرسال الرسائل الشخصية لجهات اتصال الطوارئ لعدم الاستجابة (${cycleId}).`,
+    data: {
+      type: 'STAGE_2_PERSONAL_MESSAGE',
+      elderId: elder.elderId,
+      cycleId: String(cycleId || ''),
+    },
+    isEmergency: true,
+    messagingImpl,
+  });
+  deliveries.push(...fcmDeliveries);
+
+  await SecurityAuditLog.create({
+    elderId: elder.elderId,
+    action: 'STAGE_2_PERSONAL_MESSAGES_DISPATCHED',
+    actorId: 'server_watchdog',
+    actorRole: 'system',
+    summary: `Stage-2 personal messages dispatched to ${contacts.length} contact(s) for ${cycleId}.`,
+    timestamp: now,
+  });
+
+  return deliveries;
+}
+
+module.exports = {
+  dispatchEmergencyToContacts,
+  dispatchStage2PersonalMessages,
+};

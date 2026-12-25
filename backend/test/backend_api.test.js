@@ -724,4 +724,311 @@ describe('Tameni Express + MongoDB Security & Sync API', () => {
       else process.env.MIN_SUPPORTED_VERSION = prevMinVer;
     }
   });
+
+  it('creates high-entropy /status/:token links, revokes on ACKNOWLEDGED, and dispatches Stage-2 personal messages', async () => {
+    const regRes = await request(app)
+      .post('/api/v1/auth/elder/register')
+      .send({ deviceName: 'هاتف الوالدة' });
+    const { elderId, token: elderToken } = regRes.body;
+
+    const otpRes = await request(app)
+      .post('/api/v1/pairing/tokens')
+      .set('Authorization', `Bearer ${elderToken}`);
+    const pairRes = await request(app).post('/api/v1/pairing/verify').send({
+      elderId,
+      otpCode: otpRes.body.otpCode,
+      caregiverName: 'طارق',
+    });
+    const caregiverToken = pairRes.body.token;
+
+    // Configure reminderStyle + stage2AfterMinutes=60
+    const schedRes = await request(app)
+      .put(`/api/v1/elders/${elderId}/schedule`)
+      .set('Authorization', `Bearer ${caregiverToken}`)
+      .send({
+        hour: 9,
+        minute: 0,
+        reminderStyle: 'notification',
+        stage2AfterMinutes: 60,
+      });
+    assert.equal(schedRes.status, 200);
+    assert.equal(schedRes.body.schedule.reminderStyle, 'notification');
+    assert.equal(schedRes.body.schedule.stage2AfterMinutes, 60);
+
+    // Add emergency contact with encrypted/private personalMessage
+    const contactRes = await request(app)
+      .post(`/api/v1/elders/${elderId}/emergency-contacts`)
+      .set('Authorization', `Bearer ${caregiverToken}`)
+      .send({
+        name: 'طارق',
+        relationship: 'الابن',
+        phone: '+201099887766',
+        personalMessage: 'المفتاح الاحتياطي عند الجار في الشقة المقابلة',
+      });
+    assert.equal(contactRes.status, 201);
+    assert.equal(contactRes.body.hasPersonalMessage, true);
+
+    // Audit log must NEVER leak personalMessage content
+    const auditRes = await request(app)
+      .get(`/api/v1/elders/${elderId}/audit-logs`)
+      .set('Authorization', `Bearer ${caregiverToken}`);
+    assert.ok(
+      !JSON.stringify(auditRes.body.logs).includes('المفتاح الاحتياطي')
+    );
+
+    // Create status link directly and verify privacy headers + active JSON/HTML
+    const { createStatusLink } = require('../src/services/statusLinkService');
+    const createdLink = await createStatusLink({
+      elderId,
+      cycleId: 'cycle-status-1',
+      kind: 'check_in_escalation',
+    });
+    const statusJson = await request(app)
+      .get(`/status/${createdLink.rawToken}?format=json`);
+    assert.equal(statusJson.status, 200);
+    assert.equal(statusJson.body.status, 'active');
+    assert.match(statusJson.headers['x-robots-tag'], /noindex/i);
+    assert.equal(statusJson.headers['referrer-policy'], 'no-referrer');
+
+    // Syncing ACKNOWLEDGED revokes the temporary status link immediately
+    const ackRes = await request(app)
+      .post(`/api/v1/elders/${elderId}/check-ins/sync`)
+      .set('Authorization', `Bearer ${elderToken}`)
+      .send({
+        cycles: [
+          {
+            cycleId: 'cycle-status-1',
+            currentStage: 'ACKNOWLEDGED',
+            scheduledAt: '2026-12-25T07:00:00.000Z',
+            stageEnteredAt: '2026-12-25T07:05:00.000Z',
+            acknowledgedAt: '2026-12-25T07:05:00.000Z',
+          },
+        ],
+      });
+    assert.equal(ackRes.status, 200);
+
+    const revokedJson = await request(app)
+      .get(`/status/${createdLink.rawToken}?format=json`);
+    assert.equal(revokedJson.status, 200);
+    assert.equal(revokedJson.body.status, 'revoked');
+    assert.equal(revokedJson.body.mapsUrl, undefined);
+
+    // Watchdog Stage-2 personal message dispatch after stage2AfterMinutes elapses
+    const CheckInCycle = require('../src/models/CheckInCycle');
+    const escalatedAt = new Date('2026-12-20T08:00:00.000Z');
+    await CheckInCycle.create({
+      elderId,
+      cycleId: 'cycle-stage2-test',
+      currentStage: 'ESCALATED_EMERGENCY',
+      scheduledAt: new Date('2026-12-20T07:00:00.000Z'),
+      stageEnteredAt: escalatedAt,
+      escalatedAt,
+    });
+
+    const sweep = await runWatchdogSweep({
+      now: new Date('2026-12-20T09:05:00.000Z'),
+    });
+    assert.ok(
+      sweep.stage2DispatchedCycles.some(
+        (c) => c.elderId === elderId && c.cycleId === 'cycle-stage2-test'
+      )
+    );
+  });
+
+  it('enforces Instant SOS (idempotency, 2/day quota, resolve revokes link) and Nearby SOS geo-query + abuse report', async () => {
+    const reg1 = await request(app)
+      .post('/api/v1/auth/elder/register')
+      .send({ deviceName: 'المستغيث 1' });
+    const { elderId: elder1, token: token1 } = reg1.body;
+
+    const reg2 = await request(app)
+      .post('/api/v1/auth/elder/register')
+      .send({ deviceName: 'مستخدم قريب 2' });
+    const { token: token2 } = reg2.body;
+
+    // Enable nearby SOS broadcast without sharing phone
+    const bcRes = await request(app)
+      .put(`/api/v1/elders/${elder1}/sos/broadcast`)
+      .set('Authorization', `Bearer ${token1}`)
+      .send({ broadcastToNearby: true, sharePhoneWithNearby: false });
+    assert.equal(bcRes.status, 200);
+    assert.equal(bcRes.body.sosSettings.broadcastToNearby, true);
+
+    // 1. Trigger SOS #1 with Idempotency-Key
+    const sos1 = await request(app)
+      .post(`/api/v1/elders/${elder1}/sos`)
+      .set('Authorization', `Bearer ${token1}`)
+      .set('Idempotency-Key', 'idem-sos-001')
+      .send({
+        source: 'app',
+        location: { latitude: 30.0444, longitude: 31.2357 },
+      });
+    assert.equal(sos1.status, 201);
+    assert.equal(sos1.body.remainingDailyQuota, 1);
+    const sosId1 = sos1.body.sos.sosId;
+
+    // Replay with same Idempotency-Key returns 200 idempotently without consuming quota
+    const sos1Replay = await request(app)
+      .post(`/api/v1/elders/${elder1}/sos`)
+      .set('Authorization', `Bearer ${token1}`)
+      .set('Idempotency-Key', 'idem-sos-001')
+      .send({ source: 'app' });
+    assert.equal(sos1Replay.status, 200);
+    assert.equal(sos1Replay.body.idempotentReplay, true);
+
+    // 2. Nearby user queries within 5km and sees SOS #1 (without phone because sharePhone=false)
+    const nearbyRes = await request(app)
+      .get('/api/v1/sos/nearby?lat=30.0450&lng=31.2360&radiusKm=5')
+      .set('Authorization', `Bearer ${token2}`);
+    assert.equal(nearbyRes.status, 200);
+    const found = nearbyRes.body.alerts.find((a) => a.sosId === sosId1);
+    assert.ok(found);
+    assert.equal(found.contactPhone, null);
+    assert.ok(found.distanceMeters < 500);
+
+    // 3. Report abuse on SOS #1
+    const reportRes = await request(app)
+      .post(`/api/v1/sos/alerts/${sosId1}/report`)
+      .set('Authorization', `Bearer ${token2}`)
+      .send({ reason: 'false_alarm_test' });
+    assert.equal(reportRes.status, 200);
+    assert.equal(reportRes.body.reported, true);
+
+    // 4. Resolve SOS #1 -> status link revoked
+    const resolveRes = await request(app)
+      .post(`/api/v1/elders/${elder1}/sos/${sosId1}/resolve`)
+      .set('Authorization', `Bearer ${token1}`);
+    assert.equal(resolveRes.status, 200);
+    assert.equal(resolveRes.body.statusLinkRevoked, true);
+
+    // 5. Trigger SOS #2 -> succeeds (remaining 0), SOS #3 -> 429 daily quota exceeded
+    const sos2 = await request(app)
+      .post(`/api/v1/elders/${elder1}/sos`)
+      .set('Authorization', `Bearer ${token1}`)
+      .send({ source: 'widget' });
+    assert.equal(sos2.status, 201);
+    assert.equal(sos2.body.remainingDailyQuota, 0);
+
+    const sos3 = await request(app)
+      .post(`/api/v1/elders/${elder1}/sos`)
+      .set('Authorization', `Bearer ${token1}`)
+      .send({ source: 'app' });
+    assert.equal(sos3.status, 429);
+    assert.equal(sos3.body.error, 'SOS_DAILY_QUOTA_EXCEEDED');
+  });
+
+  it('supports Daily Deeds, Notifications, Support Tickets, Donations, Profile, Logout revocation, and Hard Account Deletion', async () => {
+    const reg = await request(app)
+      .post('/api/v1/auth/elder/register')
+      .send({ deviceName: 'جهاز الاختبار الشامل' });
+    const { elderId, token } = reg.body;
+
+    // 1. Daily deed
+    const deedRes = await request(app).get('/api/v1/daily-deeds/random');
+    assert.equal(deedRes.status, 200);
+    assert.ok(deedRes.body.deed.titleAr);
+
+    // 2. Profile update & realtime-status
+    const profRes = await request(app)
+      .put(`/api/v1/elders/${elderId}/profile`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({ fullName: 'الحاج محمود', age: 72, gender: 'male', phone: '+201011223344' });
+    assert.equal(profRes.status, 200);
+    assert.equal(profRes.body.profile.fullName, 'الحاج محمود');
+
+    const rtRes = await request(app)
+      .get(`/api/v1/elders/${elderId}/realtime-status`)
+      .set('Authorization', `Bearer ${token}`);
+    assert.equal(rtRes.status, 200);
+    assert.equal(rtRes.body.elderId, elderId);
+
+    // 3. Support tickets (open -> duplicate blocked 409 -> add reply -> unread)
+    const typesRes = await request(app).get('/api/v1/support/types');
+    assert.equal(typesRes.status, 200);
+    assert.ok(typesRes.body.types.length >= 4);
+
+    const tkt1 = await request(app)
+      .post(`/api/v1/elders/${elderId}/support/tickets`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({
+        typeCode: 'alarm_issue',
+        subject: 'استفسار عن صوت المنبه',
+        message: 'كيف أرفع صوت المنبه لأعلى مستوى؟',
+      });
+    assert.equal(tkt1.status, 201);
+    const ticketId = tkt1.body.ticket.ticketId;
+
+    const dupTkt = await request(app)
+      .post(`/api/v1/elders/${elderId}/support/tickets`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({
+        typeCode: 'suggestion',
+        subject: 'تذكرة مكررة',
+        message: 'اختبار المنع',
+      });
+    assert.equal(dupTkt.status, 409);
+
+    const msgRes = await request(app)
+      .post(`/api/v1/elders/${elderId}/support/tickets/${ticketId}/messages`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({ message: 'شكراً لكم' });
+    assert.equal(msgRes.status, 200);
+    assert.equal(msgRes.body.ticket.messages.length, 2);
+
+    // 4. Donations catalog + manual receipt with idempotency
+    const pkgRes = await request(app).get('/api/v1/packages/donations');
+    assert.equal(pkgRes.status, 200);
+    assert.ok(pkgRes.body.packages.length >= 3);
+
+    const donRes = await request(app)
+      .post(`/api/v1/elders/${elderId}/donations/manual`)
+      .set('Authorization', `Bearer ${token}`)
+      .set('Idempotency-Key', 'don-idem-1')
+      .send({
+        packageId: 'support_alerts_50',
+        paymentMethod: 'instapay',
+        referenceCode: 'IP-987654',
+      });
+    assert.equal(donRes.status, 201);
+    assert.equal(donRes.body.receipt.status, 'pending_review');
+
+    // 5. Notifications list & mark-read
+    const notifRes = await request(app)
+      .get(`/api/v1/elders/${elderId}/notifications`)
+      .set('Authorization', `Bearer ${token}`);
+    assert.equal(notifRes.status, 200);
+    const markRes = await request(app)
+      .post(`/api/v1/elders/${elderId}/notifications/mark-read`)
+      .set('Authorization', `Bearer ${token}`);
+    assert.equal(markRes.status, 200);
+
+    // 6. Logout revokes JWT immediately (subsequent request -> 401)
+    const logoutRes = await request(app)
+      .post('/api/v1/auth/logout')
+      .set('Authorization', `Bearer ${token}`);
+    assert.equal(logoutRes.status, 200);
+
+    const revokedAttempt = await request(app)
+      .get(`/api/v1/elders/${elderId}/profile`)
+      .set('Authorization', `Bearer ${token}`);
+    assert.equal(revokedAttempt.status, 401);
+    assert.equal(revokedAttempt.body.error, 'TOKEN_REVOKED');
+
+    // 7. Re-register same elderId to get fresh token, then Hard-Delete Account -> purges all data
+    const reReg = await request(app)
+      .post('/api/v1/auth/elder/register')
+      .send({ elderId, deviceName: 'جهاز الاختبار الشامل' });
+    const freshToken = reReg.body.token;
+
+    const delRes = await request(app)
+      .delete('/api/v1/auth/account')
+      .set('Authorization', `Bearer ${freshToken}`);
+    assert.equal(delRes.status, 200);
+    assert.equal(delRes.body.deleted, true);
+
+    const afterDelete = await request(app)
+      .get(`/api/v1/elders/${elderId}/profile`)
+      .set('Authorization', `Bearer ${freshToken}`);
+    assert.equal(afterDelete.status, 401);
+  });
 });

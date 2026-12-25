@@ -8,6 +8,7 @@ class EmergencyContact {
     required this.relationship,
     required this.e164Phone,
     this.telegramUsername,
+    this.personalMessage,
     required this.updatedAt,
     required this.updatedByActorId,
   });
@@ -17,11 +18,15 @@ class EmergencyContact {
   final String relationship;
   final String e164Phone;
   final String? telegramUsername;
+  final String? personalMessage;
   final DateTime updatedAt;
   final String updatedByActorId;
 
   /// Masked display format for UI logs (e.g. `+20******5678`).
   String get maskedPhone => PhoneSanitizer.maskForDisplay(e164Phone);
+
+  bool get hasPersonalMessage =>
+      personalMessage != null && personalMessage!.trim().isNotEmpty;
 
   @override
   bool operator ==(Object other) {
@@ -32,6 +37,7 @@ class EmergencyContact {
         other.relationship == relationship &&
         other.e164Phone == e164Phone &&
         other.telegramUsername == telegramUsername &&
+        other.personalMessage == personalMessage &&
         other.updatedAt == updatedAt &&
         other.updatedByActorId == updatedByActorId;
   }
@@ -43,6 +49,7 @@ class EmergencyContact {
         relationship,
         e164Phone,
         telegramUsername,
+        personalMessage,
         updatedAt,
         updatedByActorId,
       );

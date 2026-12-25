@@ -102,6 +102,14 @@ router.put(
     );
     const isEnabled =
       typeof req.body?.isEnabled === 'boolean' ? req.body.isEnabled : true;
+    const reminderStyle =
+      req.body?.reminderStyle === 'notification' ||
+      req.body?.reminderStyle === 'full_screen_call'
+        ? req.body.reminderStyle
+        : elder.schedule.reminderStyle || 'full_screen_call';
+    const stage2AfterMinutes = Number(
+      req.body?.stage2AfterMinutes ?? elder.schedule.stage2AfterMinutes ?? 2880
+    );
     const timezoneOffsetMinutes = Number.isFinite(
       Number(req.body?.timezoneOffsetMinutes)
     )
@@ -114,7 +122,9 @@ router.put(
       !Number.isInteger(stage2Minutes) ||
       stage2Minutes < 1 ||
       !Number.isInteger(stage3Minutes) ||
-      stage3Minutes < 1
+      stage3Minutes < 1 ||
+      !Number.isInteger(stage2AfterMinutes) ||
+      stage2AfterMinutes < 1
     ) {
       return res.status(400).json({
         error: 'INVALID_SCHEDULE',
@@ -151,6 +161,8 @@ router.put(
       stage1Minutes,
       stage2Minutes,
       stage3Minutes,
+      reminderStyle,
+      stage2AfterMinutes,
       updatedAt: now,
       updatedByActorId: req.auth.sub,
     };
@@ -271,6 +283,7 @@ router.get(
         relationship: c.relationship,
         maskedPhone: c.maskedPhone,
         telegramUsername: c.telegramUsername,
+        hasPersonalMessage: Boolean(c.personalMessage),
         updatedByActorId: c.updatedByActorId,
         updatedAt: c.updatedAt,
       })),
@@ -291,6 +304,13 @@ router.post(
     const telegramUsername = sanitizeTelegramUsername(
       req.body?.telegramUsername
     );
+    const rawPersonalMessage =
+      typeof req.body?.personalMessage === 'string'
+        ? req.body.personalMessage.trim()
+        : '';
+    const personalMessage = rawPersonalMessage
+      ? rawPersonalMessage.slice(0, 500)
+      : null;
     const clientContactId =
       typeof req.body?.clientContactId === 'string' &&
       req.body.clientContactId.trim()
@@ -333,6 +353,7 @@ router.post(
             e164Phone,
             maskedPhone,
             telegramUsername,
+            personalMessage,
             updatedByActorId: req.auth.sub,
             updatedAt: now,
           },
@@ -348,6 +369,7 @@ router.post(
         e164Phone,
         maskedPhone,
         telegramUsername,
+        personalMessage,
         updatedByActorId: req.auth.sub,
         updatedAt: now,
       });
@@ -370,6 +392,7 @@ router.post(
       e164Phone: created.e164Phone,
       maskedPhone: created.maskedPhone,
       telegramUsername: created.telegramUsername,
+      hasPersonalMessage: Boolean(created.personalMessage),
       updatedByActorId: created.updatedByActorId,
       updatedAt: created.updatedAt,
     });

@@ -167,6 +167,7 @@ class CaregiverDashboardController
     required String relationship,
     required String rawPhone,
     String? telegramUsername,
+    String? personalMessage,
   }) async {
     final session =
         ref.read(pairingControllerProvider).valueOrNull?.pairedSession;
@@ -179,6 +180,7 @@ class CaregiverDashboardController
           relationship: relationship,
           rawPhone: rawPhone,
           telegramUsername: telegramUsername,
+          personalMessage: personalMessage,
           now: now,
         );
     unawaited(_pushContactRemote(created));

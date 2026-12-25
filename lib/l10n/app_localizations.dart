@@ -7,6 +7,10 @@ import 'package:intl/intl.dart' as intl;
 
 import 'app_localizations_ar.dart';
 import 'app_localizations_en.dart';
+import 'app_localizations_es.dart';
+import 'app_localizations_fr.dart';
+import 'app_localizations_it.dart';
+import 'app_localizations_tr.dart';
 
 // ignore_for_file: type=lint
 
@@ -96,6 +100,10 @@ abstract class AppLocalizations {
   static const List<Locale> supportedLocales = <Locale>[
     Locale('ar'),
     Locale('en'),
+    Locale('es'),
+    Locale('fr'),
+    Locale('it'),
+    Locale('tr'),
   ];
 
   /// No description provided for @appTitle.
@@ -877,6 +885,750 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'تم إيقاف القفل البيومتري للوحة المتابع'**
   String get caregiverBiometricDisabledMsg;
+
+  /// No description provided for @wakeCountdownMinutesRemaining.
+  ///
+  /// In ar, this message translates to:
+  /// **'الوقت المتبقي قبل التصعيد وإبلاغ العائلة: {minutes} دقيقة'**
+  String wakeCountdownMinutesRemaining(int minutes);
+
+  /// No description provided for @caregiverReminderStyleLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'أسلوب تذكير الاطمئنان اليومي'**
+  String get caregiverReminderStyleLabel;
+
+  /// No description provided for @caregiverReminderStyleCall.
+  ///
+  /// In ar, this message translates to:
+  /// **'مكالمة بملء الشاشة'**
+  String get caregiverReminderStyleCall;
+
+  /// No description provided for @caregiverReminderStyleNotification.
+  ///
+  /// In ar, this message translates to:
+  /// **'إشعار قياسي'**
+  String get caregiverReminderStyleNotification;
+
+  /// No description provided for @caregiverStage2DelayLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'المرحلة الثانية (إرسال الرسائل الشخصية بعد عدم الرد): {hours} ساعة'**
+  String caregiverStage2DelayLabel(int hours);
+
+  /// No description provided for @caregiverStage2HoursOption.
+  ///
+  /// In ar, this message translates to:
+  /// **'{hours} ساعة'**
+  String caregiverStage2HoursOption(int hours);
+
+  /// No description provided for @caregiverContactPersonalMsgLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'رسالة شخصية خاصة لهذه الجهة (تُرسل في المرحلة الثانية فقط — اختياري)'**
+  String get caregiverContactPersonalMsgLabel;
+
+  /// No description provided for @caregiverPersonalMessageSavedBadge.
+  ///
+  /// In ar, this message translates to:
+  /// **'رسالة شخصية مشفّرة محفوظة'**
+  String get caregiverPersonalMessageSavedBadge;
+
+  /// No description provided for @elderSosButtonLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'استغاثة طارئة (SOS)'**
+  String get elderSosButtonLabel;
+
+  /// No description provided for @sosCountdownTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'إرسال استغاثة خلال {seconds} ثوانٍ...'**
+  String sosCountdownTitle(int seconds);
+
+  /// No description provided for @sosCountdownSubtitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'إذا ضغطت بالخطأ، اضغط على زر الإلغاء الأخضر فوراً.'**
+  String get sosCountdownSubtitle;
+
+  /// No description provided for @sosCountdownCancelButton.
+  ///
+  /// In ar, this message translates to:
+  /// **'إلغاء — أنا بخير'**
+  String get sosCountdownCancelButton;
+
+  /// No description provided for @sosQuotaExceededMsg.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم استهلاك الحد اليومي للاستغاثة (مرتان خلال 24 ساعة).'**
+  String get sosQuotaExceededMsg;
+
+  /// No description provided for @sosActiveTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'وضع الاستغاثة النشط (SOS)'**
+  String get sosActiveTitle;
+
+  /// No description provided for @sosActiveSubtitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم إبلاغ جهات اتصال الطوارئ بنشاط الاستغاثة. اضغط بالأسفل فور شعورك بالأمان.'**
+  String get sosActiveSubtitle;
+
+  /// No description provided for @sosActiveRemainingMinutes.
+  ///
+  /// In ar, this message translates to:
+  /// **'المدة المتبقية للاستغاثة النشطة: {minutes} دقيقة'**
+  String sosActiveRemainingMinutes(int minutes);
+
+  /// No description provided for @sosActiveNearbyBroadcastBadge.
+  ///
+  /// In ar, this message translates to:
+  /// **'البث للمستخدمين القريبين مفعّل'**
+  String get sosActiveNearbyBroadcastBadge;
+
+  /// No description provided for @sosActiveResolveButton.
+  ///
+  /// In ar, this message translates to:
+  /// **'أنا بخير الآن — إنهاء الاستغاثة'**
+  String get sosActiveResolveButton;
+
+  /// No description provided for @sosCallEmergencyPoliceButton.
+  ///
+  /// In ar, this message translates to:
+  /// **'الاتصال بشرطة النجدة (122)'**
+  String get sosCallEmergencyPoliceButton;
+
+  /// No description provided for @nearbySosScreenTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'الاستغاثة للقريبين (Nearby SOS)'**
+  String get nearbySosScreenTitle;
+
+  /// No description provided for @nearbySosRefreshAction.
+  ///
+  /// In ar, this message translates to:
+  /// **'تحديث القريبين'**
+  String get nearbySosRefreshAction;
+
+  /// No description provided for @nearbySosPrivacyTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'إعدادات البث للمستخدمين القريبين'**
+  String get nearbySosPrivacyTitle;
+
+  /// No description provided for @nearbySosPrivacyDesc.
+  ///
+  /// In ar, this message translates to:
+  /// **'خيار اختياري تماماً؛ عند تفعيله فقط يتم بث استغاثتك لمستخدمي التطبيق المحيطين بك أثناء حالة SOS النشطة.'**
+  String get nearbySosPrivacyDesc;
+
+  /// No description provided for @nearbySosBroadcastSwitchLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'السماح ببث الاستغاثة للمحيطين'**
+  String get nearbySosBroadcastSwitchLabel;
+
+  /// No description provided for @nearbySosSharePhoneSwitchLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'مشاركة رقم الهاتف مع القريبين أثناء الاستغاثة فقط'**
+  String get nearbySosSharePhoneSwitchLabel;
+
+  /// No description provided for @nearbySosScanNowButton.
+  ///
+  /// In ar, this message translates to:
+  /// **'فحص الاستغاثات القريبة الآن'**
+  String get nearbySosScanNowButton;
+
+  /// No description provided for @nearbySosNoAlerts.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا توجد استغاثات نشطة قريبة منك حالياً.'**
+  String get nearbySosNoAlerts;
+
+  /// No description provided for @nearbySosDistanceMeters.
+  ///
+  /// In ar, this message translates to:
+  /// **'المسافة التقريبية: {meters} متر'**
+  String nearbySosDistanceMeters(int meters);
+
+  /// No description provided for @nearbySosSafetyReminder.
+  ///
+  /// In ar, this message translates to:
+  /// **'تذكير أمان: حافظ على سلامتك الشخصية وتواصل مع شرطة النجدة (122) عند الحاجة.'**
+  String get nearbySosSafetyReminder;
+
+  /// No description provided for @nearbySosOpenMapsButton.
+  ///
+  /// In ar, this message translates to:
+  /// **'فتح الاتجاهات في Google Maps'**
+  String get nearbySosOpenMapsButton;
+
+  /// No description provided for @nearbySosCallRequesterButton.
+  ///
+  /// In ar, this message translates to:
+  /// **'الاتصال بالمستغيث'**
+  String get nearbySosCallRequesterButton;
+
+  /// No description provided for @nearbySosReportAbuseButton.
+  ///
+  /// In ar, this message translates to:
+  /// **'إبلاغ عن إساءة استخدام'**
+  String get nearbySosReportAbuseButton;
+
+  /// No description provided for @nearbySosReportSuccessMsg.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم استلام البلاغ وتسجيله للمراجعة.'**
+  String get nearbySosReportSuccessMsg;
+
+  /// No description provided for @nearbySosReportFailedMsg.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذر إرسال البلاغ حالياً.'**
+  String get nearbySosReportFailedMsg;
+
+  /// No description provided for @oemGuideTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'إرشادات تشغيل المنبه على هواتف المصنّعين'**
+  String get oemGuideTitle;
+
+  /// No description provided for @oemGuideSubtitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'بعض الهواتف توقف المنبهات في الخلفية تلقائياً؛ اتبع خطوات نوع هاتفك لضمان الرنين فوق شاشة القفل:'**
+  String get oemGuideSubtitle;
+
+  /// No description provided for @oemHuaweiTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'Huawei / Honor (هواوي / هونر)'**
+  String get oemHuaweiTitle;
+
+  /// No description provided for @oemHuaweiSteps.
+  ///
+  /// In ar, this message translates to:
+  /// **'الإعدادات ← البطارية ← تشغيل التطبيقات (App Launch) ← أوقف «إدارة تلقائية» لتطبيق طمّني وفعّل التشغيل التلقائي والعمل في الخلفية.'**
+  String get oemHuaweiSteps;
+
+  /// No description provided for @oemXiaomiTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'Xiaomi / Redmi / POCO (شاومي)'**
+  String get oemXiaomiTitle;
+
+  /// No description provided for @oemXiaomiSteps.
+  ///
+  /// In ar, this message translates to:
+  /// **'الإعدادات ← التطبيقات ← طمّني ← فعّل «التشغيل التلقائي (Autostart)» + «العرض على شاشة القفل» + «فتح النوافذ في الخلفية».'**
+  String get oemXiaomiSteps;
+
+  /// No description provided for @oemOppoVivoTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'Oppo / Realme / Vivo (أوبو / ريلمي / فيفو)'**
+  String get oemOppoVivoTitle;
+
+  /// No description provided for @oemOppoVivoSteps.
+  ///
+  /// In ar, this message translates to:
+  /// **'الإعدادات ← إدارة التطبيقات ← طمّني ← استهلاك البطارية ← السماح بالنشاط في الخلفية والتشغيل التلقائي.'**
+  String get oemOppoVivoSteps;
+
+  /// No description provided for @oemSamsungTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'Samsung (سامسونج)'**
+  String get oemSamsungTitle;
+
+  /// No description provided for @oemSamsungSteps.
+  ///
+  /// In ar, this message translates to:
+  /// **'الإعدادات ← التطبيقات ← طمّني ← البطارية ← اختر «غير مقيد (Unrestricted)».'**
+  String get oemSamsungSteps;
+
+  /// No description provided for @onboardingScreenTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'الدليل التفاعلي لتطبيق طمّني'**
+  String get onboardingScreenTitle;
+
+  /// No description provided for @onboardingStep1Title.
+  ///
+  /// In ar, this message translates to:
+  /// **'اطمئنان يومي بضغطة واحدة'**
+  String get onboardingStep1Title;
+
+  /// No description provided for @onboardingStep1Body.
+  ///
+  /// In ar, this message translates to:
+  /// **'كل يوم في الموعد المحدد، اضغط على الزر الأخضر «أنا بخير» لطمأنة عائلتك بدون تعقيد وحتى بدون إنترنت.'**
+  String get onboardingStep1Body;
+
+  /// No description provided for @onboardingStep2Title.
+  ///
+  /// In ar, this message translates to:
+  /// **'تصعيد تدريجي ذكي عند عدم الرد'**
+  String get onboardingStep2Title;
+
+  /// No description provided for @onboardingStep2Body.
+  ///
+  /// In ar, this message translates to:
+  /// **'إذا لم يتم الرد على التنبيه الأول، يتصاعد المنبه تلقائياً ثم يتولى السيرفر إبلاغ الأهل وإرسال رابط الحالة المؤقت.'**
+  String get onboardingStep2Body;
+
+  /// No description provided for @onboardingStep3Title.
+  ///
+  /// In ar, this message translates to:
+  /// **'استغاثة فورية آمنة (SOS)'**
+  String get onboardingStep3Title;
+
+  /// No description provided for @onboardingStep3Body.
+  ///
+  /// In ar, this message translates to:
+  /// **'في الطوارئ، زر SOS يبدأ عدّاً تنازلياً 3 ثوانٍ لإلغاء أي ضغطة غير مقصودة ثم يبلّغ الأهل فوراً.'**
+  String get onboardingStep3Body;
+
+  /// No description provided for @onboardingStep4Title.
+  ///
+  /// In ar, this message translates to:
+  /// **'خصوصية صارمة وحماية للبيانات'**
+  String get onboardingStep4Title;
+
+  /// No description provided for @onboardingStep4Body.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا يوجد تتبع مستمر للموقع؛ يُستخدم الموقع فقط أثناء الطوارئ بموافقة صريحة، وتُلغى الروابط فور التأكيد.'**
+  String get onboardingStep4Body;
+
+  /// No description provided for @onboardingTestSoundButton.
+  ///
+  /// In ar, this message translates to:
+  /// **'تجربة صوت التنبيه'**
+  String get onboardingTestSoundButton;
+
+  /// No description provided for @onboardingNextButton.
+  ///
+  /// In ar, this message translates to:
+  /// **'التالي'**
+  String get onboardingNextButton;
+
+  /// No description provided for @onboardingFinishButton.
+  ///
+  /// In ar, this message translates to:
+  /// **'ابدأ استخدام طمّني'**
+  String get onboardingFinishButton;
+
+  /// No description provided for @notificationsScreenTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'سجل الإشعارات والتنبيهات'**
+  String get notificationsScreenTitle;
+
+  /// No description provided for @notificationsMarkAllReadButton.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعليم الكل كمقروء'**
+  String get notificationsMarkAllReadButton;
+
+  /// No description provided for @notificationsEmptyText.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا توجد إشعارات مسجلة حالياً.'**
+  String get notificationsEmptyText;
+
+  /// No description provided for @privacyPolicyScreenTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'سياسة الخصوصية وشروط الاستخدام'**
+  String get privacyPolicyScreenTitle;
+
+  /// No description provided for @privacySectionLocationTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'الموقع الجغرافي للطوارئ فقط'**
+  String get privacySectionLocationTitle;
+
+  /// No description provided for @privacySectionLocationBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا يقوم تطبيق طمّني بأي تتبع مستمر في الخلفية. يُلتقط الموقع فقط بموافقة صريحة أثناء التصعيد الطارئ غير المؤكد أو عند تأكيد استغاثة SOS، ويُلغى رابط الحالة فور ضغط «أنا بخير».'**
+  String get privacySectionLocationBody;
+
+  /// No description provided for @privacySectionStorageTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'التخزين المشفّر والرسائل الشخصية'**
+  String get privacySectionStorageTitle;
+
+  /// No description provided for @privacySectionStorageBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'جميع التوكنات وجهات الاتصال والرسائل الشخصية محفوظة داخل التخزين المشفّر للنظام (Android Keystore / iOS Keychain) مع تعطيل النسخ الاحتياطي غير المشفّر، وتتم المزامنة حصراً عبر HTTPS/TLS.'**
+  String get privacySectionStorageBody;
+
+  /// No description provided for @privacySectionNearbyTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'البث للمستخدمين القريبين (Nearby SOS)'**
+  String get privacySectionNearbyTitle;
+
+  /// No description provided for @privacySectionNearbyBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'ميزة اختيارية بالكامل متوقفة افتراضياً. مشاركة رقم الهاتف مع القريبين تتطلب موافقة مستقلة وتنتهي تلقائياً بانتهاء الاستغاثة.'**
+  String get privacySectionNearbyBody;
+
+  /// No description provided for @privacySectionDeletionTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'الاحتفاظ بالبيانات وحذف الحساب النهائي'**
+  String get privacySectionDeletionTitle;
+
+  /// No description provided for @privacySectionDeletionBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'يمكنك في أي وقت تسجيل الخروج لإبطال الجلسة فوراً أو حذف الحساب بالكامل من شاشة الملف الشخصي، مما يمسح جميع السجلات والجهات والدورات نهائياً.'**
+  String get privacySectionDeletionBody;
+
+  /// No description provided for @accountScreenTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'الملف الشخصي واللغة والحساب'**
+  String get accountScreenTitle;
+
+  /// No description provided for @accountProfileSectionTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'بيانات الملف الشخصي'**
+  String get accountProfileSectionTitle;
+
+  /// No description provided for @accountDeviceNameLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'اسم جهاز كبير السن'**
+  String get accountDeviceNameLabel;
+
+  /// No description provided for @accountFullNameLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'الاسم الكامل (اختياري)'**
+  String get accountFullNameLabel;
+
+  /// No description provided for @accountAgeLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'العمر (اختياري)'**
+  String get accountAgeLabel;
+
+  /// No description provided for @accountPhoneLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'رقم الهاتف الدولي E.164 (اختياري)'**
+  String get accountPhoneLabel;
+
+  /// No description provided for @accountGenderMale.
+  ///
+  /// In ar, this message translates to:
+  /// **'ذكر'**
+  String get accountGenderMale;
+
+  /// No description provided for @accountGenderFemale.
+  ///
+  /// In ar, this message translates to:
+  /// **'أنثى'**
+  String get accountGenderFemale;
+
+  /// No description provided for @accountSavedSuccessMsg.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم حفظ بيانات الملف الشخصي بنجاح.'**
+  String get accountSavedSuccessMsg;
+
+  /// No description provided for @languageSectionTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'لغة التطبيق'**
+  String get languageSectionTitle;
+
+  /// No description provided for @accountSecurityZoneTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'أمان الجلسة وحذف الحساب'**
+  String get accountSecurityZoneTitle;
+
+  /// No description provided for @accountLogoutButton.
+  ///
+  /// In ar, this message translates to:
+  /// **'تسجيل الخروج وإبطال الجلسة'**
+  String get accountLogoutButton;
+
+  /// No description provided for @accountLoggedOutMsg.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم تسجيل الخروج وإبطال الجلسة بنجاح.'**
+  String get accountLoggedOutMsg;
+
+  /// No description provided for @accountDeleteButton.
+  ///
+  /// In ar, this message translates to:
+  /// **'حذف الحساب نهائياً'**
+  String get accountDeleteButton;
+
+  /// No description provided for @accountDeleteConfirmTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'تأكيد الحذف النهائي للحساب'**
+  String get accountDeleteConfirmTitle;
+
+  /// No description provided for @accountDeleteConfirmBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'سيؤدي هذا إلى حذف جميع المواعيد وجهات الطوارئ والسجلات نهائياً ولا يمكن التراجع عنه.'**
+  String get accountDeleteConfirmBody;
+
+  /// No description provided for @accountDeletedSuccessMsg.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم حذف الحساب وجميع بياناته نهائياً.'**
+  String get accountDeletedSuccessMsg;
+
+  /// No description provided for @supportScreenTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'الدعم الفني والتذاكر'**
+  String get supportScreenTitle;
+
+  /// No description provided for @supportNewTicketButton.
+  ///
+  /// In ar, this message translates to:
+  /// **'تذكرة جديدة'**
+  String get supportNewTicketButton;
+
+  /// No description provided for @supportEmptyText.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا توجد تذاكر دعم فني حالياً. يمكنك فتح تذكرة إذا واجهت أي مشكلة.'**
+  String get supportEmptyText;
+
+  /// No description provided for @supportStatusNew.
+  ///
+  /// In ar, this message translates to:
+  /// **'جديدة'**
+  String get supportStatusNew;
+
+  /// No description provided for @supportStatusInProgress.
+  ///
+  /// In ar, this message translates to:
+  /// **'قيد المعالجة'**
+  String get supportStatusInProgress;
+
+  /// No description provided for @supportStatusResolved.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم الحل'**
+  String get supportStatusResolved;
+
+  /// No description provided for @supportStatusClosed.
+  ///
+  /// In ar, this message translates to:
+  /// **'مغلقة'**
+  String get supportStatusClosed;
+
+  /// No description provided for @supportTypeAlarm.
+  ///
+  /// In ar, this message translates to:
+  /// **'مشكلة في المنبه أو المواعيد'**
+  String get supportTypeAlarm;
+
+  /// No description provided for @supportTypeSos.
+  ///
+  /// In ar, this message translates to:
+  /// **'مشكلة في الاستغاثة SOS'**
+  String get supportTypeSos;
+
+  /// No description provided for @supportTypePairing.
+  ///
+  /// In ar, this message translates to:
+  /// **'مشكلة في ربط العائلة'**
+  String get supportTypePairing;
+
+  /// No description provided for @supportTypeAccount.
+  ///
+  /// In ar, this message translates to:
+  /// **'الحساب والخصوصية'**
+  String get supportTypeAccount;
+
+  /// No description provided for @supportTypeSuggestion.
+  ///
+  /// In ar, this message translates to:
+  /// **'اقتراح تحسين'**
+  String get supportTypeSuggestion;
+
+  /// No description provided for @supportSubjectLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'عنوان المشكلة'**
+  String get supportSubjectLabel;
+
+  /// No description provided for @supportMessageLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'تفاصيل المشكلة'**
+  String get supportMessageLabel;
+
+  /// No description provided for @supportSendButton.
+  ///
+  /// In ar, this message translates to:
+  /// **'إرسال'**
+  String get supportSendButton;
+
+  /// No description provided for @supportReplyHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'اكتب ردك هنا...'**
+  String get supportReplyHint;
+
+  /// No description provided for @supportCreatedSuccessMsg.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم إرسال تذكرة الدعم الفني بنجاح.'**
+  String get supportCreatedSuccessMsg;
+
+  /// No description provided for @supportPendingOpenTicketError.
+  ///
+  /// In ar, this message translates to:
+  /// **'لديك تذكرة مفتوحة بانتظار الرد؛ يمكنك الرد داخلها مباشرة.'**
+  String get supportPendingOpenTicketError;
+
+  /// No description provided for @supportSubmitFailedMsg.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذر إرسال التذكرة حالياً.'**
+  String get supportSubmitFailedMsg;
+
+  /// No description provided for @donationsScreenTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'دعم استمرار خدمة طمّني'**
+  String get donationsScreenTitle;
+
+  /// No description provided for @donationsHeaderTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'ساهم في إبقاء طمّني مجانياً لكبار السن'**
+  String get donationsHeaderTitle;
+
+  /// No description provided for @donationsHeaderSubtitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'مساهمتك الاختيارية تساعد في تغطية تكلفة السيرفرات وتنبيهات ومكالمات الطوارئ.'**
+  String get donationsHeaderSubtitle;
+
+  /// No description provided for @donationsManualTransferTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'توثيق تحويل يدوي (InstaPay / Vodafone Cash)'**
+  String get donationsManualTransferTitle;
+
+  /// No description provided for @donationsReferenceLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'رقم المرجع / العملية'**
+  String get donationsReferenceLabel;
+
+  /// No description provided for @donationsNoteLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'ملاحظة اختيارية'**
+  String get donationsNoteLabel;
+
+  /// No description provided for @donationsSubmitReceiptButton.
+  ///
+  /// In ar, this message translates to:
+  /// **'إرسال الإيصال للمراجعة'**
+  String get donationsSubmitReceiptButton;
+
+  /// No description provided for @donationsReferenceRequiredError.
+  ///
+  /// In ar, this message translates to:
+  /// **'يرجى إدخال رقم عملية صحيح (4 أحرف على الأقل).'**
+  String get donationsReferenceRequiredError;
+
+  /// No description provided for @donationsSubmittedSuccessMsg.
+  ///
+  /// In ar, this message translates to:
+  /// **'شكراً لدعمك! تم تسجيل الإيصال للمراجعة في سجل التدقيق.'**
+  String get donationsSubmittedSuccessMsg;
+
+  /// No description provided for @donationsSubmittedFailedMsg.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذر إرسال الإيصال حالياً.'**
+  String get donationsSubmittedFailedMsg;
+
+  /// No description provided for @caregiverServicesHubTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'الأدوات والخدمات الإضافية'**
+  String get caregiverServicesHubTitle;
+
+  /// No description provided for @caregiverLockNotificationSwitchLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'تفعيل زر SOS الدائم على شاشة القفل (Android)'**
+  String get caregiverLockNotificationSwitchLabel;
+
+  /// No description provided for @caregiverOpenOemGuideButton.
+  ///
+  /// In ar, this message translates to:
+  /// **'أذونات المصنّعين والبطارية'**
+  String get caregiverOpenOemGuideButton;
+
+  /// No description provided for @caregiverOpenAccountButton.
+  ///
+  /// In ar, this message translates to:
+  /// **'الملف الشخصي واللغة والحساب'**
+  String get caregiverOpenAccountButton;
+
+  /// No description provided for @caregiverOpenSupportButton.
+  ///
+  /// In ar, this message translates to:
+  /// **'الدعم الفني والتذاكر'**
+  String get caregiverOpenSupportButton;
+
+  /// No description provided for @caregiverOpenDonationsButton.
+  ///
+  /// In ar, this message translates to:
+  /// **'دعم استمرار الخدمة'**
+  String get caregiverOpenDonationsButton;
+
+  /// No description provided for @caregiverOpenOnboardingButton.
+  ///
+  /// In ar, this message translates to:
+  /// **'الدليل التفاعلي'**
+  String get caregiverOpenOnboardingButton;
+
+  /// No description provided for @caregiverOpenPrivacyButton.
+  ///
+  /// In ar, this message translates to:
+  /// **'سياسة الخصوصية والشروط'**
+  String get caregiverOpenPrivacyButton;
+
+  /// No description provided for @caregiverOpenNotificationsButton.
+  ///
+  /// In ar, this message translates to:
+  /// **'سجل الإشعارات'**
+  String get caregiverOpenNotificationsButton;
+
+  /// No description provided for @caregiverOpenNearbySosButton.
+  ///
+  /// In ar, this message translates to:
+  /// **'الاستغاثة للقريبين (Nearby SOS)'**
+  String get caregiverOpenNearbySosButton;
 }
 
 class _AppLocalizationsDelegate
@@ -889,8 +1641,14 @@ class _AppLocalizationsDelegate
   }
 
   @override
-  bool isSupported(Locale locale) =>
-      <String>['ar', 'en'].contains(locale.languageCode);
+  bool isSupported(Locale locale) => <String>[
+    'ar',
+    'en',
+    'es',
+    'fr',
+    'it',
+    'tr',
+  ].contains(locale.languageCode);
 
   @override
   bool shouldReload(_AppLocalizationsDelegate old) => false;
@@ -903,6 +1661,14 @@ AppLocalizations lookupAppLocalizations(Locale locale) {
       return AppLocalizationsAr();
     case 'en':
       return AppLocalizationsEn();
+    case 'es':
+      return AppLocalizationsEs();
+    case 'fr':
+      return AppLocalizationsFr();
+    case 'it':
+      return AppLocalizationsIt();
+    case 'tr':
+      return AppLocalizationsTr();
   }
 
   throw FlutterError(

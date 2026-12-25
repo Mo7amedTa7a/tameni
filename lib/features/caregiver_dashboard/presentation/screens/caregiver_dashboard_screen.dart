@@ -1,16 +1,28 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:tameni/core/constants/storage_keys.dart';
 import 'package:tameni/core/theme/app_dimensions.dart';
 import 'package:tameni/core/theme/app_theme.dart';
+import 'package:tameni/core/utils/core_providers.dart';
+import 'package:tameni/features/account/presentation/screens/account_profile_screen.dart';
 import 'package:tameni/features/alarm_engine/domain/entities/alarm_time_slot.dart';
 import 'package:tameni/features/alarm_engine/domain/entities/escalation_stage.dart';
+import 'package:tameni/features/alarm_engine/domain/entities/reminder_style.dart';
 import 'package:tameni/features/alarm_engine/domain/exceptions/schedule_overlap_exception.dart';
 import 'package:tameni/features/alarm_engine/presentation/providers/alarm_engine_providers.dart';
+import 'package:tameni/features/alarm_engine/presentation/screens/alarm_permissions_onboarding_screen.dart';
 import 'package:tameni/features/app_gate/presentation/providers/app_gate_providers.dart';
 import 'package:tameni/features/caregiver_dashboard/domain/services/privacy_location_guard.dart';
 import 'package:tameni/features/caregiver_dashboard/presentation/providers/caregiver_providers.dart';
+import 'package:tameni/features/donations/presentation/screens/donations_screen.dart';
+import 'package:tameni/features/extras/presentation/screens/notifications_log_screen.dart';
+import 'package:tameni/features/extras/presentation/screens/onboarding_guide_screen.dart';
+import 'package:tameni/features/extras/presentation/screens/privacy_policy_screen.dart';
 import 'package:tameni/features/pairing/presentation/screens/pairing_screen.dart';
+import 'package:tameni/features/sos/data/services/native_safety_bridge.dart';
+import 'package:tameni/features/sos/presentation/screens/nearby_sos_screen.dart';
+import 'package:tameni/features/support/presentation/screens/support_tickets_screen.dart';
 import 'package:tameni/l10n/app_localizations.dart';
 
 /// Structured Caregiver Mode dashboard with RBAC, heartbeat, privacy, and audit trails.
@@ -158,6 +170,22 @@ class CaregiverDashboardScreen extends ConsumerWidget {
                         },
                         onSelectPreset: () =>
                             _showIntervalPresetDialog(context, ref, engine, l10n),
+                        onChangeReminderStyle: (style) async {
+                          await ref
+                              .read(caregiverDashboardProvider.notifier)
+                              .updateSchedule(
+                                engine.schedule.copyWith(reminderStyle: style),
+                              );
+                        },
+                        onChangeStage2Hours: (hours) async {
+                          await ref
+                              .read(caregiverDashboardProvider.notifier)
+                              .updateSchedule(
+                                engine.schedule.copyWith(
+                                  stage2AfterMinutes: hours * 60,
+                                ),
+                              );
+                        },
                       ),
                       const SizedBox(height: AppDimensions.spaceMd),
                       _EmergencyContactsCard(
@@ -212,6 +240,12 @@ class CaregiverDashboardScreen extends ConsumerWidget {
                         dash: dash,
                         l10n: l10n,
                         theme: theme,
+                      ),
+                      const SizedBox(height: AppDimensions.spaceMd),
+                      _ServicesHubCard(
+                        l10n: l10n,
+                        theme: theme,
+                        semantics: semantics,
                       ),
                     ],
                   ),
@@ -339,6 +373,7 @@ class CaregiverDashboardScreen extends ConsumerWidget {
     final relationCtrl = TextEditingController();
     final phoneCtrl = TextEditingController();
     final telegramCtrl = TextEditingController();
+    final personalMsgCtrl = TextEditingController();
     String? errorText;
 
     await showDialog<void>(
@@ -380,6 +415,15 @@ class CaregiverDashboardScreen extends ConsumerWidget {
                         labelText: l10n.caregiverContactTelegramLabel,
                       ),
                     ),
+                    const SizedBox(height: AppDimensions.spaceSm),
+                    TextField(
+                      controller: personalMsgCtrl,
+                      maxLines: 3,
+                      maxLength: 500,
+                      decoration: InputDecoration(
+                        labelText: l10n.caregiverContactPersonalMsgLabel,
+                      ),
+                    ),
                     if (errorText != null) ...<Widget>[
                       const SizedBox(height: AppDimensions.spaceSm),
                       Text(
@@ -407,6 +451,7 @@ class CaregiverDashboardScreen extends ConsumerWidget {
                             relationship: relationCtrl.text,
                             rawPhone: phoneCtrl.text,
                             telegramUsername: telegramCtrl.text,
+                            personalMessage: personalMsgCtrl.text,
                           );
                       if (dialogContext.mounted) {
                         Navigator.of(dialogContext).pop();
@@ -433,6 +478,7 @@ class CaregiverDashboardScreen extends ConsumerWidget {
     relationCtrl.dispose();
     phoneCtrl.dispose();
     telegramCtrl.dispose();
+    personalMsgCtrl.dispose();
   }
 }
 
@@ -816,6 +862,8 @@ class _ScheduleCard extends StatelessWidget {
     required this.onAddSlot,
     required this.onRemoveSlot,
     required this.onSelectPreset,
+    required this.onChangeReminderStyle,
+    required this.onChangeStage2Hours,
   });
 
   final AlarmEngineState engine;
@@ -825,11 +873,14 @@ class _ScheduleCard extends StatelessWidget {
   final VoidCallback onAddSlot;
   final ValueChanged<AlarmTimeSlot> onRemoveSlot;
   final VoidCallback onSelectPreset;
+  final ValueChanged<ReminderStyle> onChangeReminderStyle;
+  final ValueChanged<int> onChangeStage2Hours;
 
   @override
   Widget build(BuildContext context) {
     final policy = engine.schedule.policy;
     final slots = engine.schedule.slots;
+    final stage2Hours = (engine.schedule.stage2AfterMinutes / 60).round();
     return Card(
       child: Padding(
         padding: AppDimensions.caregiverCardPadding,
@@ -868,6 +919,50 @@ class _ScheduleCard extends StatelessWidget {
                 policy.stage3Duration.inMinutes,
               ),
               style: theme.textTheme.bodyMedium,
+            ),
+            const SizedBox(height: AppDimensions.spaceSm),
+            Text(
+              l10n.caregiverReminderStyleLabel,
+              style: theme.textTheme.titleSmall,
+            ),
+            const SizedBox(height: AppDimensions.spaceXs),
+            SegmentedButton<ReminderStyle>(
+              segments: <ButtonSegment<ReminderStyle>>[
+                ButtonSegment<ReminderStyle>(
+                  value: ReminderStyle.fullScreenCall,
+                  icon: const Icon(Icons.ring_volume_rounded),
+                  label: Text(l10n.caregiverReminderStyleCall),
+                ),
+                ButtonSegment<ReminderStyle>(
+                  value: ReminderStyle.notification,
+                  icon: const Icon(Icons.notifications_rounded),
+                  label: Text(l10n.caregiverReminderStyleNotification),
+                ),
+              ],
+              selected: <ReminderStyle>{engine.schedule.reminderStyle},
+              onSelectionChanged: (selection) {
+                if (selection.isNotEmpty) {
+                  onChangeReminderStyle(selection.first);
+                }
+              },
+            ),
+            const SizedBox(height: AppDimensions.spaceSm),
+            Text(
+              l10n.caregiverStage2DelayLabel(stage2Hours),
+              style: theme.textTheme.bodyMedium,
+            ),
+            const SizedBox(height: AppDimensions.spaceXs),
+            Wrap(
+              spacing: AppDimensions.spaceSm,
+              children: <int>[24, 48, 72]
+                  .map(
+                    (hours) => ChoiceChip(
+                      label: Text(l10n.caregiverStage2HoursOption(hours)),
+                      selected: stage2Hours == hours,
+                      onSelected: (_) => onChangeStage2Hours(hours),
+                    ),
+                  )
+                  .toList(growable: false),
             ),
             const SizedBox(height: AppDimensions.spaceMd),
             Wrap(
@@ -957,9 +1052,13 @@ class _EmergencyContactsCard extends StatelessWidget {
                   leading: Icon(Icons.phone_rounded, color: semantics.safe),
                   title: Text('${contact.name} (${contact.relationship})'),
                   subtitle: Text(
-                    contact.telegramUsername != null
-                        ? '${contact.maskedPhone} • ${contact.telegramUsername}'
-                        : contact.maskedPhone,
+                    <String>[
+                      contact.maskedPhone,
+                      if (contact.telegramUsername != null)
+                        contact.telegramUsername!,
+                      if (contact.hasPersonalMessage)
+                        l10n.caregiverPersonalMessageSavedBadge,
+                    ].join(' • '),
                   ),
                   trailing: IconButton(
                     icon: Icon(
@@ -1083,6 +1182,136 @@ class _LogsCard extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _ServicesHubCard extends ConsumerStatefulWidget {
+  const _ServicesHubCard({
+    required this.l10n,
+    required this.theme,
+    required this.semantics,
+  });
+
+  final AppLocalizations l10n;
+  final ThemeData theme;
+  final TameniSemanticColors semantics;
+
+  @override
+  ConsumerState<_ServicesHubCard> createState() => _ServicesHubCardState();
+}
+
+class _ServicesHubCardState extends ConsumerState<_ServicesHubCard> {
+  bool _lockNotificationEnabled = false;
+  final NativeSafetyBridge _nativeBridge = NativeSafetyBridge();
+
+  @override
+  void initState() {
+    super.initState();
+    _loadLockPref();
+  }
+
+  Future<void> _loadLockPref() async {
+    final saved = await ref
+        .read(secureStorageProvider)
+        .read(key: StorageKeys.sosLockNotificationEnabled);
+    if (mounted) {
+      setState(() => _lockNotificationEnabled = saved == 'true');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = widget.l10n;
+    return Card(
+      child: Padding(
+        padding: AppDimensions.caregiverCardPadding,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Text(
+              l10n.caregiverServicesHubTitle,
+              style: widget.theme.textTheme.titleLarge,
+            ),
+            const SizedBox(height: AppDimensions.spaceSm),
+            SwitchListTile(
+              contentPadding: EdgeInsetsDirectional.zero,
+              title: Text(l10n.caregiverLockNotificationSwitchLabel),
+              value: _lockNotificationEnabled,
+              onChanged: (value) async {
+                setState(() => _lockNotificationEnabled = value);
+                await ref.read(secureStorageProvider).write(
+                      key: StorageKeys.sosLockNotificationEnabled,
+                      value: value ? 'true' : 'false',
+                    );
+                await _nativeBridge.setSosLockNotificationEnabled(value);
+              },
+            ),
+            const Divider(),
+            Wrap(
+              spacing: AppDimensions.spaceSm,
+              runSpacing: AppDimensions.spaceSm,
+              children: <Widget>[
+                OutlinedButton.icon(
+                  onPressed: () => _open(context, const NearbySosScreen()),
+                  icon: Icon(Icons.radar_rounded, color: widget.semantics.emergency),
+                  label: Text(l10n.caregiverOpenNearbySosButton),
+                ),
+                OutlinedButton.icon(
+                  onPressed: () =>
+                      _open(context, const NotificationsLogScreen()),
+                  icon: const Icon(Icons.notifications_outlined),
+                  label: Text(l10n.caregiverOpenNotificationsButton),
+                ),
+                OutlinedButton.icon(
+                  onPressed: () =>
+                      _open(context, const AlarmPermissionsOnboardingScreen()),
+                  icon: const Icon(Icons.phonelink_setup_rounded),
+                  label: Text(l10n.caregiverOpenOemGuideButton),
+                ),
+                OutlinedButton.icon(
+                  onPressed: () =>
+                      _open(context, const AccountProfileScreen()),
+                  icon: const Icon(Icons.person_outline_rounded),
+                  label: Text(l10n.caregiverOpenAccountButton),
+                ),
+                OutlinedButton.icon(
+                  onPressed: () =>
+                      _open(context, const SupportTicketsScreen()),
+                  icon: const Icon(Icons.support_agent_rounded),
+                  label: Text(l10n.caregiverOpenSupportButton),
+                ),
+                OutlinedButton.icon(
+                  onPressed: () => _open(context, const DonationsScreen()),
+                  icon: Icon(
+                    Icons.volunteer_activism_rounded,
+                    color: widget.semantics.safe,
+                  ),
+                  label: Text(l10n.caregiverOpenDonationsButton),
+                ),
+                OutlinedButton.icon(
+                  onPressed: () =>
+                      _open(context, const OnboardingGuideScreen()),
+                  icon: const Icon(Icons.help_outline_rounded),
+                  label: Text(l10n.caregiverOpenOnboardingButton),
+                ),
+                OutlinedButton.icon(
+                  onPressed: () => _open(context, const PrivacyPolicyScreen()),
+                  icon: const Icon(Icons.privacy_tip_outlined),
+                  label: Text(l10n.caregiverOpenPrivacyButton),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _open(BuildContext context, Widget screen) {
+    HapticFeedback.selectionClick().ignore();
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => screen),
     );
   }
 }

@@ -198,5 +198,170 @@
   "caregiverBiometricSwitchLabel": "تفعيل القفل بالبصمة / Face ID",
   "caregiverBiometricUnavailableNote": "المصادقة الحيوية غير مفعّلة أو غير مدعومة على هذا الجهاز حالياً.",
   "caregiverBiometricEnabledMsg": "تم تفعيل القفل البيومتري للوحة المتابع",
-  "caregiverBiometricDisabledMsg": "تم إيقاف القفل البيومتري للوحة المتابع"
+  "caregiverBiometricDisabledMsg": "تم إيقاف القفل البيومتري للوحة المتابع",
+
+  "wakeCountdownMinutesRemaining": "الوقت المتبقي قبل التصعيد وإبلاغ العائلة: {minutes} دقيقة",
+  "@wakeCountdownMinutesRemaining": {
+    "placeholders": {
+      "minutes": { "type": "int" }
+    }
+  },
+  "caregiverReminderStyleLabel": "أسلوب تذكير الاطمئنان اليومي",
+  "caregiverReminderStyleCall": "مكالمة بملء الشاشة",
+  "caregiverReminderStyleNotification": "إشعار قياسي",
+  "caregiverStage2DelayLabel": "المرحلة الثانية (إرسال الرسائل الشخصية بعد عدم الرد): {hours} ساعة",
+  "@caregiverStage2DelayLabel": {
+    "placeholders": {
+      "hours": { "type": "int" }
+    }
+  },
+  "caregiverStage2HoursOption": "{hours} ساعة",
+  "@caregiverStage2HoursOption": {
+    "placeholders": {
+      "hours": { "type": "int" }
+    }
+  },
+  "caregiverContactPersonalMsgLabel": "رسالة شخصية خاصة لهذه الجهة (تُرسل في المرحلة الثانية فقط — اختياري)",
+  "caregiverPersonalMessageSavedBadge": "رسالة شخصية مشفّرة محفوظة",
+
+  "elderSosButtonLabel": "استغاثة طارئة (SOS)",
+  "sosCountdownTitle": "إرسال استغاثة خلال {seconds} ثوانٍ...",
+  "@sosCountdownTitle": {
+    "placeholders": {
+      "seconds": { "type": "int" }
+    }
+  },
+  "sosCountdownSubtitle": "إذا ضغطت بالخطأ، اضغط على زر الإلغاء الأخضر فوراً.",
+  "sosCountdownCancelButton": "إلغاء — أنا بخير",
+  "sosQuotaExceededMsg": "تم استهلاك الحد اليومي للاستغاثة (مرتان خلال 24 ساعة).",
+  "sosActiveTitle": "وضع الاستغاثة النشط (SOS)",
+  "sosActiveSubtitle": "تم إبلاغ جهات اتصال الطوارئ بنشاط الاستغاثة. اضغط بالأسفل فور شعورك بالأمان.",
+  "sosActiveRemainingMinutes": "المدة المتبقية للاستغاثة النشطة: {minutes} دقيقة",
+  "@sosActiveRemainingMinutes": {
+    "placeholders": {
+      "minutes": { "type": "int" }
+    }
+  },
+  "sosActiveNearbyBroadcastBadge": "البث للمستخدمين القريبين مفعّل",
+  "sosActiveResolveButton": "أنا بخير الآن — إنهاء الاستغاثة",
+  "sosCallEmergencyPoliceButton": "الاتصال بشرطة النجدة (122)",
+
+  "nearbySosScreenTitle": "الاستغاثة للقريبين (Nearby SOS)",
+  "nearbySosRefreshAction": "تحديث القريبين",
+  "nearbySosPrivacyTitle": "إعدادات البث للمستخدمين القريبين",
+  "nearbySosPrivacyDesc": "خيار اختياري تماماً؛ عند تفعيله فقط يتم بث استغاثتك لمستخدمي التطبيق المحيطين بك أثناء حالة SOS النشطة.",
+  "nearbySosBroadcastSwitchLabel": "السماح ببث الاستغاثة للمحيطين",
+  "nearbySosSharePhoneSwitchLabel": "مشاركة رقم الهاتف مع القريبين أثناء الاستغاثة فقط",
+  "nearbySosScanNowButton": "فحص الاستغاثات القريبة الآن",
+  "nearbySosNoAlerts": "لا توجد استغاثات نشطة قريبة منك حالياً.",
+  "nearbySosDistanceMeters": "المسافة التقريبية: {meters} متر",
+  "@nearbySosDistanceMeters": {
+    "placeholders": {
+      "meters": { "type": "int" }
+    }
+  },
+  "nearbySosSafetyReminder": "تذكير أمان: حافظ على سلامتك الشخصية وتواصل مع شرطة النجدة (122) عند الحاجة.",
+  "nearbySosOpenMapsButton": "فتح الاتجاهات في Google Maps",
+  "nearbySosCallRequesterButton": "الاتصال بالمستغيث",
+  "nearbySosReportAbuseButton": "إبلاغ عن إساءة استخدام",
+  "nearbySosReportSuccessMsg": "تم استلام البلاغ وتسجيله للمراجعة.",
+  "nearbySosReportFailedMsg": "تعذر إرسال البلاغ حالياً.",
+
+  "oemGuideTitle": "إرشادات تشغيل المنبه على هواتف المصنّعين",
+  "oemGuideSubtitle": "بعض الهواتف توقف المنبهات في الخلفية تلقائياً؛ اتبع خطوات نوع هاتفك لضمان الرنين فوق شاشة القفل:",
+  "oemHuaweiTitle": "Huawei / Honor (هواوي / هونر)",
+  "oemHuaweiSteps": "الإعدادات ← البطارية ← تشغيل التطبيقات (App Launch) ← أوقف «إدارة تلقائية» لتطبيق طمّني وفعّل التشغيل التلقائي والعمل في الخلفية.",
+  "oemXiaomiTitle": "Xiaomi / Redmi / POCO (شاومي)",
+  "oemXiaomiSteps": "الإعدادات ← التطبيقات ← طمّني ← فعّل «التشغيل التلقائي (Autostart)» + «العرض على شاشة القفل» + «فتح النوافذ في الخلفية».",
+  "oemOppoVivoTitle": "Oppo / Realme / Vivo (أوبو / ريلمي / فيفو)",
+  "oemOppoVivoSteps": "الإعدادات ← إدارة التطبيقات ← طمّني ← استهلاك البطارية ← السماح بالنشاط في الخلفية والتشغيل التلقائي.",
+  "oemSamsungTitle": "Samsung (سامسونج)",
+  "oemSamsungSteps": "الإعدادات ← التطبيقات ← طمّني ← البطارية ← اختر «غير مقيد (Unrestricted)».",
+
+  "onboardingScreenTitle": "الدليل التفاعلي لتطبيق طمّني",
+  "onboardingStep1Title": "اطمئنان يومي بضغطة واحدة",
+  "onboardingStep1Body": "كل يوم في الموعد المحدد، اضغط على الزر الأخضر «أنا بخير» لطمأنة عائلتك بدون تعقيد وحتى بدون إنترنت.",
+  "onboardingStep2Title": "تصعيد تدريجي ذكي عند عدم الرد",
+  "onboardingStep2Body": "إذا لم يتم الرد على التنبيه الأول، يتصاعد المنبه تلقائياً ثم يتولى السيرفر إبلاغ الأهل وإرسال رابط الحالة المؤقت.",
+  "onboardingStep3Title": "استغاثة فورية آمنة (SOS)",
+  "onboardingStep3Body": "في الطوارئ، زر SOS يبدأ عدّاً تنازلياً 3 ثوانٍ لإلغاء أي ضغطة غير مقصودة ثم يبلّغ الأهل فوراً.",
+  "onboardingStep4Title": "خصوصية صارمة وحماية للبيانات",
+  "onboardingStep4Body": "لا يوجد تتبع مستمر للموقع؛ يُستخدم الموقع فقط أثناء الطوارئ بموافقة صريحة، وتُلغى الروابط فور التأكيد.",
+  "onboardingTestSoundButton": "تجربة صوت التنبيه",
+  "onboardingNextButton": "التالي",
+  "onboardingFinishButton": "ابدأ استخدام طمّني",
+
+  "notificationsScreenTitle": "سجل الإشعارات والتنبيهات",
+  "notificationsMarkAllReadButton": "تعليم الكل كمقروء",
+  "notificationsEmptyText": "لا توجد إشعارات مسجلة حالياً.",
+
+  "privacyPolicyScreenTitle": "سياسة الخصوصية وشروط الاستخدام",
+  "privacySectionLocationTitle": "الموقع الجغرافي للطوارئ فقط",
+  "privacySectionLocationBody": "لا يقوم تطبيق طمّني بأي تتبع مستمر في الخلفية. يُلتقط الموقع فقط بموافقة صريحة أثناء التصعيد الطارئ غير المؤكد أو عند تأكيد استغاثة SOS، ويُلغى رابط الحالة فور ضغط «أنا بخير».",
+  "privacySectionStorageTitle": "التخزين المشفّر والرسائل الشخصية",
+  "privacySectionStorageBody": "جميع التوكنات وجهات الاتصال والرسائل الشخصية محفوظة داخل التخزين المشفّر للنظام (Android Keystore / iOS Keychain) مع تعطيل النسخ الاحتياطي غير المشفّر، وتتم المزامنة حصراً عبر HTTPS/TLS.",
+  "privacySectionNearbyTitle": "البث للمستخدمين القريبين (Nearby SOS)",
+  "privacySectionNearbyBody": "ميزة اختيارية بالكامل متوقفة افتراضياً. مشاركة رقم الهاتف مع القريبين تتطلب موافقة مستقلة وتنتهي تلقائياً بانتهاء الاستغاثة.",
+  "privacySectionDeletionTitle": "الاحتفاظ بالبيانات وحذف الحساب النهائي",
+  "privacySectionDeletionBody": "يمكنك في أي وقت تسجيل الخروج لإبطال الجلسة فوراً أو حذف الحساب بالكامل من شاشة الملف الشخصي، مما يمسح جميع السجلات والجهات والدورات نهائياً.",
+
+  "accountScreenTitle": "الملف الشخصي واللغة والحساب",
+  "accountProfileSectionTitle": "بيانات الملف الشخصي",
+  "accountDeviceNameLabel": "اسم جهاز كبير السن",
+  "accountFullNameLabel": "الاسم الكامل (اختياري)",
+  "accountAgeLabel": "العمر (اختياري)",
+  "accountPhoneLabel": "رقم الهاتف الدولي E.164 (اختياري)",
+  "accountGenderMale": "ذكر",
+  "accountGenderFemale": "أنثى",
+  "accountSavedSuccessMsg": "تم حفظ بيانات الملف الشخصي بنجاح.",
+  "languageSectionTitle": "لغة التطبيق",
+  "accountSecurityZoneTitle": "أمان الجلسة وحذف الحساب",
+  "accountLogoutButton": "تسجيل الخروج وإبطال الجلسة",
+  "accountLoggedOutMsg": "تم تسجيل الخروج وإبطال الجلسة بنجاح.",
+  "accountDeleteButton": "حذف الحساب نهائياً",
+  "accountDeleteConfirmTitle": "تأكيد الحذف النهائي للحساب",
+  "accountDeleteConfirmBody": "سيؤدي هذا إلى حذف جميع المواعيد وجهات الطوارئ والسجلات نهائياً ولا يمكن التراجع عنه.",
+  "accountDeletedSuccessMsg": "تم حذف الحساب وجميع بياناته نهائياً.",
+
+  "supportScreenTitle": "الدعم الفني والتذاكر",
+  "supportNewTicketButton": "تذكرة جديدة",
+  "supportEmptyText": "لا توجد تذاكر دعم فني حالياً. يمكنك فتح تذكرة إذا واجهت أي مشكلة.",
+  "supportStatusNew": "جديدة",
+  "supportStatusInProgress": "قيد المعالجة",
+  "supportStatusResolved": "تم الحل",
+  "supportStatusClosed": "مغلقة",
+  "supportTypeAlarm": "مشكلة في المنبه أو المواعيد",
+  "supportTypeSos": "مشكلة في الاستغاثة SOS",
+  "supportTypePairing": "مشكلة في ربط العائلة",
+  "supportTypeAccount": "الحساب والخصوصية",
+  "supportTypeSuggestion": "اقتراح تحسين",
+  "supportSubjectLabel": "عنوان المشكلة",
+  "supportMessageLabel": "تفاصيل المشكلة",
+  "supportSendButton": "إرسال",
+  "supportReplyHint": "اكتب ردك هنا...",
+  "supportCreatedSuccessMsg": "تم إرسال تذكرة الدعم الفني بنجاح.",
+  "supportPendingOpenTicketError": "لديك تذكرة مفتوحة بانتظار الرد؛ يمكنك الرد داخلها مباشرة.",
+  "supportSubmitFailedMsg": "تعذر إرسال التذكرة حالياً.",
+
+  "donationsScreenTitle": "دعم استمرار خدمة طمّني",
+  "donationsHeaderTitle": "ساهم في إبقاء طمّني مجانياً لكبار السن",
+  "donationsHeaderSubtitle": "مساهمتك الاختيارية تساعد في تغطية تكلفة السيرفرات وتنبيهات ومكالمات الطوارئ.",
+  "donationsManualTransferTitle": "توثيق تحويل يدوي (InstaPay / Vodafone Cash)",
+  "donationsReferenceLabel": "رقم المرجع / العملية",
+  "donationsNoteLabel": "ملاحظة اختيارية",
+  "donationsSubmitReceiptButton": "إرسال الإيصال للمراجعة",
+  "donationsReferenceRequiredError": "يرجى إدخال رقم عملية صحيح (4 أحرف على الأقل).",
+  "donationsSubmittedSuccessMsg": "شكراً لدعمك! تم تسجيل الإيصال للمراجعة في سجل التدقيق.",
+  "donationsSubmittedFailedMsg": "تعذر إرسال الإيصال حالياً.",
+
+  "caregiverServicesHubTitle": "الأدوات والخدمات الإضافية",
+  "caregiverLockNotificationSwitchLabel": "تفعيل زر SOS الدائم على شاشة القفل (Android)",
+  "caregiverOpenOemGuideButton": "أذونات المصنّعين والبطارية",
+  "caregiverOpenAccountButton": "الملف الشخصي واللغة والحساب",
+  "caregiverOpenSupportButton": "الدعم الفني والتذاكر",
+  "caregiverOpenDonationsButton": "دعم استمرار الخدمة",
+  "caregiverOpenOnboardingButton": "الدليل التفاعلي",
+  "caregiverOpenPrivacyButton": "سياسة الخصوصية والشروط",
+  "caregiverOpenNotificationsButton": "سجل الإشعارات",
+  "caregiverOpenNearbySosButton": "الاستغاثة للقريبين (Nearby SOS)"
 }

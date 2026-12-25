@@ -8,6 +8,7 @@ class EmergencyContactModel {
     required this.relationship,
     required this.e164Phone,
     this.telegramUsername,
+    this.personalMessage,
     required this.updatedAt,
     required this.updatedByActorId,
   });
@@ -19,6 +20,7 @@ class EmergencyContactModel {
       relationship: entity.relationship,
       e164Phone: entity.e164Phone,
       telegramUsername: entity.telegramUsername,
+      personalMessage: entity.personalMessage,
       updatedAt: entity.updatedAt.toUtc(),
       updatedByActorId: entity.updatedByActorId,
     );
@@ -31,6 +33,7 @@ class EmergencyContactModel {
       relationship: json['relationship'] as String,
       e164Phone: json['e164Phone'] as String,
       telegramUsername: json['telegramUsername'] as String?,
+      personalMessage: json['personalMessage'] as String?,
       updatedAt: DateTime.parse(json['updatedAt'] as String).toUtc(),
       updatedByActorId: json['updatedByActorId'] as String,
     );
@@ -41,6 +44,7 @@ class EmergencyContactModel {
   final String relationship;
   final String e164Phone;
   final String? telegramUsername;
+  final String? personalMessage;
   final DateTime updatedAt;
   final String updatedByActorId;
 
@@ -51,6 +55,7 @@ class EmergencyContactModel {
       'relationship': relationship,
       'e164Phone': e164Phone,
       'telegramUsername': ?telegramUsername,
+      'personalMessage': ?personalMessage,
       'updatedAt': updatedAt.toUtc().toIso8601String(),
       'updatedByActorId': updatedByActorId,
     };
@@ -63,6 +68,7 @@ class EmergencyContactModel {
       relationship: relationship,
       e164Phone: e164Phone,
       telegramUsername: telegramUsername,
+      personalMessage: personalMessage,
       updatedAt: updatedAt,
       updatedByActorId: updatedByActorId,
     );

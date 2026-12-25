@@ -11,6 +11,7 @@ const Elder = require('../models/Elder');
 const SecurityAuditLog = require('../models/SecurityAuditLog');
 const { dispatchEmergencyToContacts } = require('../services/emergencyDispatcher');
 const { sendFcmToPairedCaregivers } = require('../services/fcmService');
+const { revokeActiveStatusLinks } = require('../services/statusLinkService');
 const { asyncHandler } = require('../utils/asyncHandler');
 
 const router = express.Router();
@@ -137,6 +138,10 @@ router.post(
       );
 
       syncedCycleIds.push(updateFields.cycleId);
+
+      if (item.currentStage === 'ACKNOWLEDGED') {
+        await revokeActiveStatusLinks({ elderId: elder.elderId });
+      }
 
       if (item.currentStage === 'ESCALATED_EMERGENCY') {
         const now = new Date();

@@ -53,4 +53,29 @@ abstract final class StorageKeys {
   /// Optional biometric lock flag protecting Caregiver Mode settings.
   static const String biometricLockEnabled =
       'tameni.security.biometric_lock_enabled';
+
+  /// Persisted active SOS state snapshot (1-hour active window).
+  static const String activeSosAlert = 'tameni.sos.active_alert';
+
+  /// Persisted UTC timestamps of SOS triggers in the last 24h for daily quota.
+  static const String sosDailyTimestamps = 'tameni.sos.daily_timestamps';
+
+  /// Opt-in flag for broadcasting active SOS to nearby Tameni users.
+  static const String sosBroadcastEnabled = 'tameni.sos.broadcast_enabled';
+
+  /// Separate opt-in flag for sharing phone number with nearby SOS responders.
+  static const String sosSharePhoneEnabled = 'tameni.sos.share_phone_enabled';
+
+  /// Whether the interactive onboarding guide has been viewed/completed.
+  static const String onboardingCompleted = 'tameni.app.onboarding_completed';
+
+  /// Persisted app locale code (`ar`, `en`, `fr`, `tr`, `es`, `it`).
+  static const String preferredLocaleCode = 'tameni.app.preferred_locale';
+
+  /// Encrypted user profile snapshot (`deviceName`, `fullName`, `age`, `gender`, `phone`).
+  static const String userProfileSnapshot = 'tameni.profile.snapshot';
+
+  /// Whether persistent lock-screen SOS notification is enabled on Android.
+  static const String sosLockNotificationEnabled =
+      'tameni.sos.lock_notification_enabled';
 }

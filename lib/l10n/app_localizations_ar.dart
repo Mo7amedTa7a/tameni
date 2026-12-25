@@ -464,4 +464,418 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get caregiverBiometricDisabledMsg =>
       'تم إيقاف القفل البيومتري للوحة المتابع';
+
+  @override
+  String wakeCountdownMinutesRemaining(int minutes) {
+    return 'الوقت المتبقي قبل التصعيد وإبلاغ العائلة: $minutes دقيقة';
+  }
+
+  @override
+  String get caregiverReminderStyleLabel => 'أسلوب تذكير الاطمئنان اليومي';
+
+  @override
+  String get caregiverReminderStyleCall => 'مكالمة بملء الشاشة';
+
+  @override
+  String get caregiverReminderStyleNotification => 'إشعار قياسي';
+
+  @override
+  String caregiverStage2DelayLabel(int hours) {
+    return 'المرحلة الثانية (إرسال الرسائل الشخصية بعد عدم الرد): $hours ساعة';
+  }
+
+  @override
+  String caregiverStage2HoursOption(int hours) {
+    return '$hours ساعة';
+  }
+
+  @override
+  String get caregiverContactPersonalMsgLabel =>
+      'رسالة شخصية خاصة لهذه الجهة (تُرسل في المرحلة الثانية فقط — اختياري)';
+
+  @override
+  String get caregiverPersonalMessageSavedBadge => 'رسالة شخصية مشفّرة محفوظة';
+
+  @override
+  String get elderSosButtonLabel => 'استغاثة طارئة (SOS)';
+
+  @override
+  String sosCountdownTitle(int seconds) {
+    return 'إرسال استغاثة خلال $seconds ثوانٍ...';
+  }
+
+  @override
+  String get sosCountdownSubtitle =>
+      'إذا ضغطت بالخطأ، اضغط على زر الإلغاء الأخضر فوراً.';
+
+  @override
+  String get sosCountdownCancelButton => 'إلغاء — أنا بخير';
+
+  @override
+  String get sosQuotaExceededMsg =>
+      'تم استهلاك الحد اليومي للاستغاثة (مرتان خلال 24 ساعة).';
+
+  @override
+  String get sosActiveTitle => 'وضع الاستغاثة النشط (SOS)';
+
+  @override
+  String get sosActiveSubtitle =>
+      'تم إبلاغ جهات اتصال الطوارئ بنشاط الاستغاثة. اضغط بالأسفل فور شعورك بالأمان.';
+
+  @override
+  String sosActiveRemainingMinutes(int minutes) {
+    return 'المدة المتبقية للاستغاثة النشطة: $minutes دقيقة';
+  }
+
+  @override
+  String get sosActiveNearbyBroadcastBadge => 'البث للمستخدمين القريبين مفعّل';
+
+  @override
+  String get sosActiveResolveButton => 'أنا بخير الآن — إنهاء الاستغاثة';
+
+  @override
+  String get sosCallEmergencyPoliceButton => 'الاتصال بشرطة النجدة (122)';
+
+  @override
+  String get nearbySosScreenTitle => 'الاستغاثة للقريبين (Nearby SOS)';
+
+  @override
+  String get nearbySosRefreshAction => 'تحديث القريبين';
+
+  @override
+  String get nearbySosPrivacyTitle => 'إعدادات البث للمستخدمين القريبين';
+
+  @override
+  String get nearbySosPrivacyDesc =>
+      'خيار اختياري تماماً؛ عند تفعيله فقط يتم بث استغاثتك لمستخدمي التطبيق المحيطين بك أثناء حالة SOS النشطة.';
+
+  @override
+  String get nearbySosBroadcastSwitchLabel => 'السماح ببث الاستغاثة للمحيطين';
+
+  @override
+  String get nearbySosSharePhoneSwitchLabel =>
+      'مشاركة رقم الهاتف مع القريبين أثناء الاستغاثة فقط';
+
+  @override
+  String get nearbySosScanNowButton => 'فحص الاستغاثات القريبة الآن';
+
+  @override
+  String get nearbySosNoAlerts => 'لا توجد استغاثات نشطة قريبة منك حالياً.';
+
+  @override
+  String nearbySosDistanceMeters(int meters) {
+    return 'المسافة التقريبية: $meters متر';
+  }
+
+  @override
+  String get nearbySosSafetyReminder =>
+      'تذكير أمان: حافظ على سلامتك الشخصية وتواصل مع شرطة النجدة (122) عند الحاجة.';
+
+  @override
+  String get nearbySosOpenMapsButton => 'فتح الاتجاهات في Google Maps';
+
+  @override
+  String get nearbySosCallRequesterButton => 'الاتصال بالمستغيث';
+
+  @override
+  String get nearbySosReportAbuseButton => 'إبلاغ عن إساءة استخدام';
+
+  @override
+  String get nearbySosReportSuccessMsg => 'تم استلام البلاغ وتسجيله للمراجعة.';
+
+  @override
+  String get nearbySosReportFailedMsg => 'تعذر إرسال البلاغ حالياً.';
+
+  @override
+  String get oemGuideTitle => 'إرشادات تشغيل المنبه على هواتف المصنّعين';
+
+  @override
+  String get oemGuideSubtitle =>
+      'بعض الهواتف توقف المنبهات في الخلفية تلقائياً؛ اتبع خطوات نوع هاتفك لضمان الرنين فوق شاشة القفل:';
+
+  @override
+  String get oemHuaweiTitle => 'Huawei / Honor (هواوي / هونر)';
+
+  @override
+  String get oemHuaweiSteps =>
+      'الإعدادات ← البطارية ← تشغيل التطبيقات (App Launch) ← أوقف «إدارة تلقائية» لتطبيق طمّني وفعّل التشغيل التلقائي والعمل في الخلفية.';
+
+  @override
+  String get oemXiaomiTitle => 'Xiaomi / Redmi / POCO (شاومي)';
+
+  @override
+  String get oemXiaomiSteps =>
+      'الإعدادات ← التطبيقات ← طمّني ← فعّل «التشغيل التلقائي (Autostart)» + «العرض على شاشة القفل» + «فتح النوافذ في الخلفية».';
+
+  @override
+  String get oemOppoVivoTitle => 'Oppo / Realme / Vivo (أوبو / ريلمي / فيفو)';
+
+  @override
+  String get oemOppoVivoSteps =>
+      'الإعدادات ← إدارة التطبيقات ← طمّني ← استهلاك البطارية ← السماح بالنشاط في الخلفية والتشغيل التلقائي.';
+
+  @override
+  String get oemSamsungTitle => 'Samsung (سامسونج)';
+
+  @override
+  String get oemSamsungSteps =>
+      'الإعدادات ← التطبيقات ← طمّني ← البطارية ← اختر «غير مقيد (Unrestricted)».';
+
+  @override
+  String get onboardingScreenTitle => 'الدليل التفاعلي لتطبيق طمّني';
+
+  @override
+  String get onboardingStep1Title => 'اطمئنان يومي بضغطة واحدة';
+
+  @override
+  String get onboardingStep1Body =>
+      'كل يوم في الموعد المحدد، اضغط على الزر الأخضر «أنا بخير» لطمأنة عائلتك بدون تعقيد وحتى بدون إنترنت.';
+
+  @override
+  String get onboardingStep2Title => 'تصعيد تدريجي ذكي عند عدم الرد';
+
+  @override
+  String get onboardingStep2Body =>
+      'إذا لم يتم الرد على التنبيه الأول، يتصاعد المنبه تلقائياً ثم يتولى السيرفر إبلاغ الأهل وإرسال رابط الحالة المؤقت.';
+
+  @override
+  String get onboardingStep3Title => 'استغاثة فورية آمنة (SOS)';
+
+  @override
+  String get onboardingStep3Body =>
+      'في الطوارئ، زر SOS يبدأ عدّاً تنازلياً 3 ثوانٍ لإلغاء أي ضغطة غير مقصودة ثم يبلّغ الأهل فوراً.';
+
+  @override
+  String get onboardingStep4Title => 'خصوصية صارمة وحماية للبيانات';
+
+  @override
+  String get onboardingStep4Body =>
+      'لا يوجد تتبع مستمر للموقع؛ يُستخدم الموقع فقط أثناء الطوارئ بموافقة صريحة، وتُلغى الروابط فور التأكيد.';
+
+  @override
+  String get onboardingTestSoundButton => 'تجربة صوت التنبيه';
+
+  @override
+  String get onboardingNextButton => 'التالي';
+
+  @override
+  String get onboardingFinishButton => 'ابدأ استخدام طمّني';
+
+  @override
+  String get notificationsScreenTitle => 'سجل الإشعارات والتنبيهات';
+
+  @override
+  String get notificationsMarkAllReadButton => 'تعليم الكل كمقروء';
+
+  @override
+  String get notificationsEmptyText => 'لا توجد إشعارات مسجلة حالياً.';
+
+  @override
+  String get privacyPolicyScreenTitle => 'سياسة الخصوصية وشروط الاستخدام';
+
+  @override
+  String get privacySectionLocationTitle => 'الموقع الجغرافي للطوارئ فقط';
+
+  @override
+  String get privacySectionLocationBody =>
+      'لا يقوم تطبيق طمّني بأي تتبع مستمر في الخلفية. يُلتقط الموقع فقط بموافقة صريحة أثناء التصعيد الطارئ غير المؤكد أو عند تأكيد استغاثة SOS، ويُلغى رابط الحالة فور ضغط «أنا بخير».';
+
+  @override
+  String get privacySectionStorageTitle => 'التخزين المشفّر والرسائل الشخصية';
+
+  @override
+  String get privacySectionStorageBody =>
+      'جميع التوكنات وجهات الاتصال والرسائل الشخصية محفوظة داخل التخزين المشفّر للنظام (Android Keystore / iOS Keychain) مع تعطيل النسخ الاحتياطي غير المشفّر، وتتم المزامنة حصراً عبر HTTPS/TLS.';
+
+  @override
+  String get privacySectionNearbyTitle =>
+      'البث للمستخدمين القريبين (Nearby SOS)';
+
+  @override
+  String get privacySectionNearbyBody =>
+      'ميزة اختيارية بالكامل متوقفة افتراضياً. مشاركة رقم الهاتف مع القريبين تتطلب موافقة مستقلة وتنتهي تلقائياً بانتهاء الاستغاثة.';
+
+  @override
+  String get privacySectionDeletionTitle =>
+      'الاحتفاظ بالبيانات وحذف الحساب النهائي';
+
+  @override
+  String get privacySectionDeletionBody =>
+      'يمكنك في أي وقت تسجيل الخروج لإبطال الجلسة فوراً أو حذف الحساب بالكامل من شاشة الملف الشخصي، مما يمسح جميع السجلات والجهات والدورات نهائياً.';
+
+  @override
+  String get accountScreenTitle => 'الملف الشخصي واللغة والحساب';
+
+  @override
+  String get accountProfileSectionTitle => 'بيانات الملف الشخصي';
+
+  @override
+  String get accountDeviceNameLabel => 'اسم جهاز كبير السن';
+
+  @override
+  String get accountFullNameLabel => 'الاسم الكامل (اختياري)';
+
+  @override
+  String get accountAgeLabel => 'العمر (اختياري)';
+
+  @override
+  String get accountPhoneLabel => 'رقم الهاتف الدولي E.164 (اختياري)';
+
+  @override
+  String get accountGenderMale => 'ذكر';
+
+  @override
+  String get accountGenderFemale => 'أنثى';
+
+  @override
+  String get accountSavedSuccessMsg => 'تم حفظ بيانات الملف الشخصي بنجاح.';
+
+  @override
+  String get languageSectionTitle => 'لغة التطبيق';
+
+  @override
+  String get accountSecurityZoneTitle => 'أمان الجلسة وحذف الحساب';
+
+  @override
+  String get accountLogoutButton => 'تسجيل الخروج وإبطال الجلسة';
+
+  @override
+  String get accountLoggedOutMsg => 'تم تسجيل الخروج وإبطال الجلسة بنجاح.';
+
+  @override
+  String get accountDeleteButton => 'حذف الحساب نهائياً';
+
+  @override
+  String get accountDeleteConfirmTitle => 'تأكيد الحذف النهائي للحساب';
+
+  @override
+  String get accountDeleteConfirmBody =>
+      'سيؤدي هذا إلى حذف جميع المواعيد وجهات الطوارئ والسجلات نهائياً ولا يمكن التراجع عنه.';
+
+  @override
+  String get accountDeletedSuccessMsg => 'تم حذف الحساب وجميع بياناته نهائياً.';
+
+  @override
+  String get supportScreenTitle => 'الدعم الفني والتذاكر';
+
+  @override
+  String get supportNewTicketButton => 'تذكرة جديدة';
+
+  @override
+  String get supportEmptyText =>
+      'لا توجد تذاكر دعم فني حالياً. يمكنك فتح تذكرة إذا واجهت أي مشكلة.';
+
+  @override
+  String get supportStatusNew => 'جديدة';
+
+  @override
+  String get supportStatusInProgress => 'قيد المعالجة';
+
+  @override
+  String get supportStatusResolved => 'تم الحل';
+
+  @override
+  String get supportStatusClosed => 'مغلقة';
+
+  @override
+  String get supportTypeAlarm => 'مشكلة في المنبه أو المواعيد';
+
+  @override
+  String get supportTypeSos => 'مشكلة في الاستغاثة SOS';
+
+  @override
+  String get supportTypePairing => 'مشكلة في ربط العائلة';
+
+  @override
+  String get supportTypeAccount => 'الحساب والخصوصية';
+
+  @override
+  String get supportTypeSuggestion => 'اقتراح تحسين';
+
+  @override
+  String get supportSubjectLabel => 'عنوان المشكلة';
+
+  @override
+  String get supportMessageLabel => 'تفاصيل المشكلة';
+
+  @override
+  String get supportSendButton => 'إرسال';
+
+  @override
+  String get supportReplyHint => 'اكتب ردك هنا...';
+
+  @override
+  String get supportCreatedSuccessMsg => 'تم إرسال تذكرة الدعم الفني بنجاح.';
+
+  @override
+  String get supportPendingOpenTicketError =>
+      'لديك تذكرة مفتوحة بانتظار الرد؛ يمكنك الرد داخلها مباشرة.';
+
+  @override
+  String get supportSubmitFailedMsg => 'تعذر إرسال التذكرة حالياً.';
+
+  @override
+  String get donationsScreenTitle => 'دعم استمرار خدمة طمّني';
+
+  @override
+  String get donationsHeaderTitle => 'ساهم في إبقاء طمّني مجانياً لكبار السن';
+
+  @override
+  String get donationsHeaderSubtitle =>
+      'مساهمتك الاختيارية تساعد في تغطية تكلفة السيرفرات وتنبيهات ومكالمات الطوارئ.';
+
+  @override
+  String get donationsManualTransferTitle =>
+      'توثيق تحويل يدوي (InstaPay / Vodafone Cash)';
+
+  @override
+  String get donationsReferenceLabel => 'رقم المرجع / العملية';
+
+  @override
+  String get donationsNoteLabel => 'ملاحظة اختيارية';
+
+  @override
+  String get donationsSubmitReceiptButton => 'إرسال الإيصال للمراجعة';
+
+  @override
+  String get donationsReferenceRequiredError =>
+      'يرجى إدخال رقم عملية صحيح (4 أحرف على الأقل).';
+
+  @override
+  String get donationsSubmittedSuccessMsg =>
+      'شكراً لدعمك! تم تسجيل الإيصال للمراجعة في سجل التدقيق.';
+
+  @override
+  String get donationsSubmittedFailedMsg => 'تعذر إرسال الإيصال حالياً.';
+
+  @override
+  String get caregiverServicesHubTitle => 'الأدوات والخدمات الإضافية';
+
+  @override
+  String get caregiverLockNotificationSwitchLabel =>
+      'تفعيل زر SOS الدائم على شاشة القفل (Android)';
+
+  @override
+  String get caregiverOpenOemGuideButton => 'أذونات المصنّعين والبطارية';
+
+  @override
+  String get caregiverOpenAccountButton => 'الملف الشخصي واللغة والحساب';
+
+  @override
+  String get caregiverOpenSupportButton => 'الدعم الفني والتذاكر';
+
+  @override
+  String get caregiverOpenDonationsButton => 'دعم استمرار الخدمة';
+
+  @override
+  String get caregiverOpenOnboardingButton => 'الدليل التفاعلي';
+
+  @override
+  String get caregiverOpenPrivacyButton => 'سياسة الخصوصية والشروط';
+
+  @override
+  String get caregiverOpenNotificationsButton => 'سجل الإشعارات';
+
+  @override
+  String get caregiverOpenNearbySosButton => 'الاستغاثة للقريبين (Nearby SOS)';
 }

@@ -16,9 +16,16 @@ const caregiverAlertSchema = new mongoose.Schema(
     cycleId: { type: String, default: null },
     type: {
       type: String,
-      enum: ['ESCALATED_EMERGENCY', 'LOW_BATTERY', 'OFFLINE_WARNING'],
+      enum: [
+        'ESCALATED_EMERGENCY',
+        'LOW_BATTERY',
+        'OFFLINE_WARNING',
+        'SOS_EMERGENCY',
+        'SOS_RESOLVED',
+      ],
       required: true,
     },
+    isRead: { type: Boolean, required: true, default: false },
     message: { type: String, required: true },
     emergencyLocation: {
       type: new mongoose.Schema(

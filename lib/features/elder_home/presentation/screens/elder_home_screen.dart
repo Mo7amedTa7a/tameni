@@ -8,11 +8,16 @@ import 'package:tameni/features/alarm_engine/domain/entities/escalation_stage.da
 import 'package:tameni/features/alarm_engine/presentation/providers/alarm_engine_providers.dart';
 import 'package:tameni/features/alarm_engine/presentation/screens/alarm_permissions_onboarding_screen.dart';
 import 'package:tameni/features/alarm_engine/presentation/screens/full_screen_alarm_wake_screen.dart';
+import 'package:tameni/features/extras/presentation/providers/extras_providers.dart';
+import 'package:tameni/features/extras/presentation/screens/onboarding_guide_screen.dart';
 import 'package:tameni/features/pairing/presentation/providers/pairing_providers.dart';
 import 'package:tameni/features/pairing/presentation/screens/pairing_screen.dart';
+import 'package:tameni/features/sos/presentation/providers/sos_providers.dart';
+import 'package:tameni/features/sos/presentation/screens/active_sos_screen.dart';
+import 'package:tameni/features/sos/presentation/widgets/sos_countdown_sheet.dart';
 import 'package:tameni/l10n/app_localizations.dart';
 
-/// Ultra-simple, high-contrast Elder Mode home screen with one clear primary action.
+/// Ultra-simple, high-contrast Elder Mode home screen with clear primary check-in & safe SOS.
 class ElderHomeScreen extends ConsumerWidget {
   const ElderHomeScreen({super.key});
 
@@ -23,6 +28,18 @@ class ElderHomeScreen extends ConsumerWidget {
     final semantics = theme.extension<TameniSemanticColors>()!;
     final engineAsync = ref.watch(alarmEngineProvider);
     final pairingAsync = ref.watch(pairingControllerProvider);
+    final sosState = ref.watch(sosControllerProvider).valueOrNull;
+    final dailyDeed = ref.watch(dailyDeedProvider).valueOrNull;
+
+    // Active SOS takes immediate priority with huge green resolution button.
+    final activeSos = sosState?.activeSos;
+    if (activeSos != null) {
+      return ActiveSosScreen(
+        alert: activeSos,
+        onResolveSafe: () =>
+            ref.read(sosControllerProvider.notifier).resolveActiveSos(),
+      );
+    }
 
     return engineAsync.when(
       loading: () => const Scaffold(
@@ -51,10 +68,23 @@ class ElderHomeScreen extends ConsumerWidget {
         final isAcknowledged =
             engine.cycle.currentStage == EscalationStage.acknowledged;
         final pairedSession = pairingAsync.valueOrNull?.pairedSession;
+        final currentLocale = Localizations.localeOf(context);
 
         return Scaffold(
           appBar: AppBar(
             title: Text(l10n.appTitle),
+            leading: IconButton(
+              tooltip: l10n.onboardingScreenTitle,
+              onPressed: () {
+                HapticFeedback.selectionClick().ignore();
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const OnboardingGuideScreen(),
+                  ),
+                );
+              },
+              icon: Icon(Icons.help_outline_rounded, color: semantics.safe),
+            ),
             actions: <Widget>[
               Padding(
                 padding:
@@ -293,6 +323,91 @@ class ElderHomeScreen extends ConsumerWidget {
                       ),
                     ),
                   ),
+                  const SizedBox(height: AppDimensions.spaceLg),
+
+                  // Separated Emergency SOS Button (protected by 3-second cancellable countdown)
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton(
+                      key: const Key('elder_home_sos_button'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: semantics.emergencyTextDark,
+                        backgroundColor: semantics.emergencyContainer,
+                        side: BorderSide(
+                          color: semantics.emergency,
+                          width: AppDimensions.borderEmphasis,
+                        ),
+                        minimumSize: const Size(
+                          double.infinity,
+                          AppDimensions.elderMinTouchTarget,
+                        ),
+                      ),
+                      onPressed: () async {
+                        HapticFeedback.heavyImpact().ignore();
+                        final confirmed = await SosCountdownSheet.show(context);
+                        if (!confirmed || !context.mounted) return;
+                        final outcome = await ref
+                            .read(sosControllerProvider.notifier)
+                            .triggerInstantSos(source: 'app');
+                        if (!context.mounted) return;
+                        if (outcome == SosTriggerOutcome.quotaExceeded) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text(l10n.sosQuotaExceededMsg)),
+                          );
+                        }
+                      },
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: <Widget>[
+                          Icon(
+                            Icons.sos_rounded,
+                            size: AppDimensions.elderButtonIconSize,
+                            color: semantics.emergency,
+                          ),
+                          const SizedBox(width: AppDimensions.spaceSm),
+                          Flexible(
+                            child: Text(
+                              l10n.elderSosButtonLabel,
+                              textAlign: TextAlign.center,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  if (dailyDeed != null) ...<Widget>[
+                    const SizedBox(height: AppDimensions.spaceLg),
+                    Card(
+                      child: Padding(
+                        padding: AppDimensions.caregiverCardPadding,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: <Widget>[
+                            Row(
+                              children: <Widget>[
+                                Icon(
+                                  Icons.wb_sunny_outlined,
+                                  color: semantics.warning,
+                                ),
+                                const SizedBox(width: AppDimensions.spaceSm),
+                                Expanded(
+                                  child: Text(
+                                    dailyDeed.localizedTitle(currentLocale),
+                                    style: theme.textTheme.titleMedium,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: AppDimensions.spaceXs),
+                            Text(
+                              dailyDeed.localizedBody(currentLocale),
+                              style: theme.textTheme.bodyMedium,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),

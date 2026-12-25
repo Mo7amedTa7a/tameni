@@ -2,6 +2,7 @@ import 'package:tameni/core/constants/alarm_constants.dart';
 import 'package:tameni/features/alarm_engine/domain/entities/alarm_schedule_config.dart';
 import 'package:tameni/features/alarm_engine/domain/entities/alarm_time_slot.dart';
 import 'package:tameni/features/alarm_engine/domain/entities/escalation_policy.dart';
+import 'package:tameni/features/alarm_engine/domain/entities/reminder_style.dart';
 
 /// JSON adapter for [AlarmScheduleConfig] supporting multi-slot & legacy single-slot schemas.
 class AlarmScheduleConfigModel {
@@ -13,6 +14,8 @@ class AlarmScheduleConfigModel {
     required this.stage1Minutes,
     required this.stage2Minutes,
     required this.stage3Minutes,
+    this.reminderStyle = ReminderStyle.fullScreenCall,
+    this.stage2AfterMinutes = 2880,
     required this.updatedAt,
     required this.updatedByActorId,
   });
@@ -26,6 +29,8 @@ class AlarmScheduleConfigModel {
       stage1Minutes: entity.policy.stage1Duration.inMinutes,
       stage2Minutes: entity.policy.stage2Duration.inMinutes,
       stage3Minutes: entity.policy.stage3Duration.inMinutes,
+      reminderStyle: entity.reminderStyle,
+      stage2AfterMinutes: entity.stage2AfterMinutes,
       updatedAt: entity.updatedAt.toUtc(),
       updatedByActorId: entity.updatedByActorId,
     );
@@ -71,6 +76,9 @@ class AlarmScheduleConfigModel {
           AlarmConstants.defaultStage2ToStage3Delay.inMinutes,
       stage3Minutes: json['stage3Minutes'] as int? ??
           AlarmConstants.defaultStage3ToEmergencyDelay.inMinutes,
+      reminderStyle:
+          ReminderStyle.fromWireValue(json['reminderStyle'] as String?),
+      stage2AfterMinutes: json['stage2AfterMinutes'] as int? ?? 2880,
       updatedAt: DateTime.parse(json['updatedAt'] as String).toUtc(),
       updatedByActorId: json['updatedByActorId'] as String? ?? 'system',
     );
@@ -83,6 +91,8 @@ class AlarmScheduleConfigModel {
   final int stage1Minutes;
   final int stage2Minutes;
   final int stage3Minutes;
+  final ReminderStyle reminderStyle;
+  final int stage2AfterMinutes;
   final DateTime updatedAt;
   final String updatedByActorId;
 
@@ -97,6 +107,8 @@ class AlarmScheduleConfigModel {
       'stage1Minutes': stage1Minutes,
       'stage2Minutes': stage2Minutes,
       'stage3Minutes': stage3Minutes,
+      'reminderStyle': reminderStyle.wireValue,
+      'stage2AfterMinutes': stage2AfterMinutes,
       'updatedAt': updatedAt.toUtc().toIso8601String(),
       'updatedByActorId': updatedByActorId,
     };
@@ -113,6 +125,8 @@ class AlarmScheduleConfigModel {
         stage2Duration: Duration(minutes: stage2Minutes > 0 ? stage2Minutes : 1),
         stage3Duration: Duration(minutes: stage3Minutes > 0 ? stage3Minutes : 1),
       ),
+      reminderStyle: reminderStyle,
+      stage2AfterMinutes: stage2AfterMinutes > 0 ? stage2AfterMinutes : 2880,
       updatedAt: updatedAt,
       updatedByActorId: updatedByActorId,
     );

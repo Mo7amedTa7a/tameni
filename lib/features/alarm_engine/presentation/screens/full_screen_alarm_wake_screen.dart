@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tameni/core/theme/app_dimensions.dart';
 import 'package:tameni/core/theme/app_theme.dart';
+import 'package:tameni/core/utils/core_providers.dart';
 import 'package:tameni/features/alarm_engine/domain/entities/check_in_cycle.dart';
 import 'package:tameni/features/alarm_engine/domain/entities/escalation_stage.dart';
 import 'package:tameni/l10n/app_localizations.dart';
 
 /// Full-screen, zero-clutter wake UI shown during active alarm and escalation stages.
-class FullScreenAlarmWakeScreen extends StatelessWidget {
+class FullScreenAlarmWakeScreen extends ConsumerWidget {
   const FullScreenAlarmWakeScreen({
     super.key,
     required this.cycle,
@@ -17,10 +19,15 @@ class FullScreenAlarmWakeScreen extends StatelessWidget {
   final Future<void> Function() onConfirmSafe;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final semantics = theme.extension<TameniSemanticColors>()!;
+    final nowUtc = ref.read(clockProvider)().toUtc();
+    final remaining = cycle.nextEscalationAt?.toUtc().difference(nowUtc);
+    final remainingMinutes = remaining != null && !remaining.isNegative
+        ? (remaining.inMinutes + (remaining.inSeconds % 60 > 0 ? 1 : 0))
+        : 0;
     final stageStyle = _resolveStagePresentation(
       stage: cycle.currentStage,
       l10n: l10n,
@@ -106,6 +113,48 @@ class FullScreenAlarmWakeScreen extends StatelessWidget {
                         textAlign: TextAlign.center,
                         style: theme.textTheme.bodyLarge,
                       ),
+                      if (cycle.nextEscalationAt != null &&
+                          remainingMinutes > 0) ...<Widget>[
+                        const SizedBox(height: AppDimensions.spaceMd),
+                        Container(
+                          padding: const EdgeInsetsDirectional.symmetric(
+                            horizontal: AppDimensions.spaceMd,
+                            vertical: AppDimensions.spaceSm,
+                          ),
+                          decoration: BoxDecoration(
+                            color: stageStyle.surfaceColor,
+                            borderRadius: BorderRadius.circular(
+                              AppDimensions.statusBadgeRadius,
+                            ),
+                            border: Border.all(
+                              color: stageStyle.borderColor,
+                              width: AppDimensions.borderSubtle,
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: <Widget>[
+                              Icon(
+                                Icons.hourglass_bottom_rounded,
+                                size: AppDimensions.caregiverIconSize,
+                                color: stageStyle.headlineColor,
+                              ),
+                              const SizedBox(width: AppDimensions.spaceSm),
+                              Flexible(
+                                child: Text(
+                                  l10n.wakeCountdownMinutesRemaining(
+                                    remainingMinutes,
+                                  ),
+                                  textAlign: TextAlign.center,
+                                  style: theme.textTheme.titleMedium?.copyWith(
+                                    color: stageStyle.headlineColor,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ),

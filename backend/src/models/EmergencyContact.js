@@ -9,6 +9,7 @@ const emergencyContactSchema = new mongoose.Schema(
     e164Phone: { type: String, required: true },
     maskedPhone: { type: String, required: true },
     telegramUsername: { type: String, default: null },
+    personalMessage: { type: String, default: null, maxlength: 500 },
     updatedByActorId: { type: String, required: true },
     updatedAt: { type: Date, required: true, default: () => new Date() },
   },

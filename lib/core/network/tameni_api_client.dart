@@ -370,6 +370,8 @@ class TameniApiClient {
               'stage1Minutes': schedule.stage1Minutes,
               'stage2Minutes': schedule.stage2Minutes,
               'stage3Minutes': schedule.stage3Minutes,
+              'reminderStyle': schedule.reminderStyle.wireValue,
+              'stage2AfterMinutes': schedule.stage2AfterMinutes,
             }),
           )
           .timeout(ApiConstants.httpTimeout);
@@ -438,6 +440,7 @@ class TameniApiClient {
               'relationship': contact.relationship,
               'phone': contact.e164Phone,
               'telegramUsername': ?contact.telegramUsername,
+              'personalMessage': ?contact.personalMessage,
             }),
           )
           .timeout(ApiConstants.httpTimeout);
@@ -614,6 +617,495 @@ class TameniApiClient {
         stackTrace: stackTrace,
       );
       return false;
+    }
+  }
+
+  Future<({Map<String, dynamic>? body, int statusCode})> triggerInstantSos({
+    required String elderId,
+    required String elderToken,
+    required String idempotencyKey,
+    String source = 'app',
+    double? latitude,
+    double? longitude,
+    bool? broadcastToNearby,
+    bool? sharePhoneWithNearby,
+  }) async {
+    if (!isConfigured) return (body: null, statusCode: 0);
+
+    try {
+      final response = await _httpClient
+          .post(
+            Uri.parse('$_baseUrl/elders/$elderId/sos'),
+            headers: <String, String>{
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer $elderToken',
+              'Idempotency-Key': idempotencyKey,
+            },
+            body: jsonEncode(<String, dynamic>{
+              'source': source,
+              'idempotencyKey': idempotencyKey,
+              if (latitude != null && longitude != null)
+                'location': <String, double>{
+                  'latitude': latitude,
+                  'longitude': longitude,
+                },
+              'broadcastToNearby': ?broadcastToNearby,
+              'sharePhoneWithNearby': ?sharePhoneWithNearby,
+            }),
+          )
+          .timeout(ApiConstants.httpTimeout);
+
+      final decoded = response.bodyBytes.isNotEmpty
+          ? jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>
+          : null;
+      return (body: decoded, statusCode: response.statusCode);
+    } catch (error, stackTrace) {
+      AppLogger.error(
+        _logTag,
+        'Failed to trigger remote SOS',
+        error: error,
+        stackTrace: stackTrace,
+      );
+      return (body: null, statusCode: 0);
+    }
+  }
+
+  Future<bool> resolveActiveSos({
+    required String elderId,
+    required String elderToken,
+    required String sosId,
+  }) async {
+    if (!isConfigured) return false;
+
+    try {
+      final response = await _httpClient
+          .post(
+            Uri.parse('$_baseUrl/elders/$elderId/sos/$sosId/resolve'),
+            headers: <String, String>{
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer $elderToken',
+            },
+          )
+          .timeout(ApiConstants.httpTimeout);
+      return response.statusCode >= 200 && response.statusCode < 300;
+    } catch (error, stackTrace) {
+      AppLogger.error(
+        _logTag,
+        'Failed to resolve active SOS',
+        error: error,
+        stackTrace: stackTrace,
+      );
+      return false;
+    }
+  }
+
+  Future<bool> updateSosBroadcastSettings({
+    required String elderId,
+    required String authToken,
+    required bool broadcastToNearby,
+    required bool sharePhoneWithNearby,
+  }) async {
+    if (!isConfigured) return false;
+
+    try {
+      final response = await _httpClient
+          .put(
+            Uri.parse('$_baseUrl/elders/$elderId/sos/broadcast'),
+            headers: <String, String>{
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer $authToken',
+            },
+            body: jsonEncode(<String, dynamic>{
+              'broadcastToNearby': broadcastToNearby,
+              'sharePhoneWithNearby': sharePhoneWithNearby,
+            }),
+          )
+          .timeout(ApiConstants.httpTimeout);
+      return response.statusCode >= 200 && response.statusCode < 300;
+    } catch (error, stackTrace) {
+      AppLogger.error(
+        _logTag,
+        'Failed to update SOS broadcast settings',
+        error: error,
+        stackTrace: stackTrace,
+      );
+      return false;
+    }
+  }
+
+  Future<List<Map<String, dynamic>>> fetchNearbySosAlerts({
+    required String authToken,
+    required double latitude,
+    required double longitude,
+    double radiusKm = 5,
+  }) async {
+    if (!isConfigured) return const <Map<String, dynamic>>[];
+
+    try {
+      final uri = Uri.parse('$_baseUrl/sos/nearby').replace(
+        queryParameters: <String, String>{
+          'lat': latitude.toString(),
+          'lng': longitude.toString(),
+          'radiusKm': radiusKm.toString(),
+        },
+      );
+      final response = await _httpClient
+          .get(
+            uri,
+            headers: <String, String>{'Authorization': 'Bearer $authToken'},
+          )
+          .timeout(ApiConstants.httpTimeout);
+
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        return const <Map<String, dynamic>>[];
+      }
+      final decoded = jsonDecode(utf8.decode(response.bodyBytes))
+          as Map<String, dynamic>;
+      final raw = decoded['alerts'] as List<dynamic>? ?? const <dynamic>[];
+      return raw.whereType<Map<String, dynamic>>().toList(growable: false);
+    } catch (error, stackTrace) {
+      AppLogger.error(
+        _logTag,
+        'Failed to fetch nearby SOS alerts',
+        error: error,
+        stackTrace: stackTrace,
+      );
+      return const <Map<String, dynamic>>[];
+    }
+  }
+
+  Future<bool> reportNearbySosAbuse({
+    required String authToken,
+    required String sosId,
+    required String reason,
+  }) async {
+    if (!isConfigured) return false;
+
+    try {
+      final response = await _httpClient
+          .post(
+            Uri.parse('$_baseUrl/sos/alerts/$sosId/report'),
+            headers: <String, String>{
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer $authToken',
+            },
+            body: jsonEncode(<String, dynamic>{'reason': reason}),
+          )
+          .timeout(ApiConstants.httpTimeout);
+      return response.statusCode >= 200 && response.statusCode < 300;
+    } catch (error, stackTrace) {
+      AppLogger.error(
+        _logTag,
+        'Failed to report nearby SOS abuse',
+        error: error,
+        stackTrace: stackTrace,
+      );
+      return false;
+    }
+  }
+
+  Future<Map<String, dynamic>?> fetchDailyDeed() async {
+    if (!isConfigured) return null;
+
+    try {
+      final response = await _httpClient
+          .get(Uri.parse('$_baseUrl/daily-deeds/random'))
+          .timeout(ApiConstants.httpTimeout);
+      if (response.statusCode < 200 || response.statusCode >= 300) return null;
+      final decoded = jsonDecode(utf8.decode(response.bodyBytes))
+          as Map<String, dynamic>;
+      return decoded['deed'] as Map<String, dynamic>?;
+    } catch (error, stackTrace) {
+      AppLogger.error(
+        _logTag,
+        'Failed to fetch daily deed',
+        error: error,
+        stackTrace: stackTrace,
+      );
+      return null;
+    }
+  }
+
+  Future<({List<Map<String, dynamic>> items, int unreadCount})>
+      fetchNotifications({
+    required String elderId,
+    required String authToken,
+  }) async {
+    if (!isConfigured) {
+      return (items: const <Map<String, dynamic>>[], unreadCount: 0);
+    }
+
+    try {
+      final response = await _httpClient
+          .get(
+            Uri.parse('$_baseUrl/elders/$elderId/notifications'),
+            headers: <String, String>{'Authorization': 'Bearer $authToken'},
+          )
+          .timeout(ApiConstants.httpTimeout);
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        return (items: const <Map<String, dynamic>>[], unreadCount: 0);
+      }
+      final decoded = jsonDecode(utf8.decode(response.bodyBytes))
+          as Map<String, dynamic>;
+      final raw =
+          decoded['notifications'] as List<dynamic>? ?? const <dynamic>[];
+      return (
+        items: raw.whereType<Map<String, dynamic>>().toList(growable: false),
+        unreadCount: (decoded['unreadCount'] as num?)?.toInt() ?? 0,
+      );
+    } catch (error, stackTrace) {
+      AppLogger.error(
+        _logTag,
+        'Failed to fetch notifications',
+        error: error,
+        stackTrace: stackTrace,
+      );
+      return (items: const <Map<String, dynamic>>[], unreadCount: 0);
+    }
+  }
+
+  Future<bool> markNotificationsRead({
+    required String elderId,
+    required String authToken,
+  }) async {
+    if (!isConfigured) return false;
+    try {
+      final response = await _httpClient
+          .post(
+            Uri.parse('$_baseUrl/elders/$elderId/notifications/mark-read'),
+            headers: <String, String>{'Authorization': 'Bearer $authToken'},
+          )
+          .timeout(ApiConstants.httpTimeout);
+      return response.statusCode >= 200 && response.statusCode < 300;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<Map<String, dynamic>?> fetchRealtimeStatus({
+    required String elderId,
+    required String authToken,
+  }) async {
+    if (!isConfigured) return null;
+    try {
+      final response = await _httpClient
+          .get(
+            Uri.parse('$_baseUrl/elders/$elderId/realtime-status'),
+            headers: <String, String>{'Authorization': 'Bearer $authToken'},
+          )
+          .timeout(ApiConstants.httpTimeout);
+      if (response.statusCode < 200 || response.statusCode >= 300) return null;
+      return jsonDecode(utf8.decode(response.bodyBytes))
+          as Map<String, dynamic>;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<Map<String, dynamic>?> updateRemoteProfile({
+    required String elderId,
+    required String authToken,
+    required String deviceName,
+    required String fullName,
+    int? age,
+    String gender = '',
+    String? phone,
+  }) async {
+    if (!isConfigured) return null;
+    try {
+      final response = await _httpClient
+          .put(
+            Uri.parse('$_baseUrl/elders/$elderId/profile'),
+            headers: <String, String>{
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer $authToken',
+            },
+            body: jsonEncode(<String, dynamic>{
+              'deviceName': deviceName,
+              'fullName': fullName,
+              'age': age,
+              'gender': gender,
+              'phone': phone,
+            }),
+          )
+          .timeout(ApiConstants.httpTimeout);
+      if (response.statusCode < 200 || response.statusCode >= 300) return null;
+      return jsonDecode(utf8.decode(response.bodyBytes))
+          as Map<String, dynamic>;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<bool> logoutRemoteSession({required String authToken}) async {
+    if (!isConfigured) return false;
+    try {
+      final response = await _httpClient
+          .post(
+            Uri.parse('$_baseUrl/auth/logout'),
+            headers: <String, String>{'Authorization': 'Bearer $authToken'},
+          )
+          .timeout(ApiConstants.httpTimeout);
+      return response.statusCode >= 200 && response.statusCode < 300;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<bool> deleteRemoteAccount({required String authToken}) async {
+    if (!isConfigured) return false;
+    try {
+      final response = await _httpClient
+          .delete(
+            Uri.parse('$_baseUrl/auth/account'),
+            headers: <String, String>{'Authorization': 'Bearer $authToken'},
+          )
+          .timeout(ApiConstants.httpTimeout);
+      return response.statusCode >= 200 && response.statusCode < 300;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<List<Map<String, dynamic>>> fetchSupportTickets({
+    required String elderId,
+    required String authToken,
+  }) async {
+    if (!isConfigured) return const <Map<String, dynamic>>[];
+    try {
+      final response = await _httpClient
+          .get(
+            Uri.parse('$_baseUrl/elders/$elderId/support/tickets'),
+            headers: <String, String>{'Authorization': 'Bearer $authToken'},
+          )
+          .timeout(ApiConstants.httpTimeout);
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        return const <Map<String, dynamic>>[];
+      }
+      final decoded = jsonDecode(utf8.decode(response.bodyBytes))
+          as Map<String, dynamic>;
+      final raw = decoded['tickets'] as List<dynamic>? ?? const <dynamic>[];
+      return raw.whereType<Map<String, dynamic>>().toList(growable: false);
+    } catch (_) {
+      return const <Map<String, dynamic>>[];
+    }
+  }
+
+  Future<({Map<String, dynamic>? ticket, int statusCode})> createSupportTicket({
+    required String elderId,
+    required String authToken,
+    required String typeCode,
+    required String subject,
+    required String message,
+  }) async {
+    if (!isConfigured) return (ticket: null, statusCode: 0);
+    try {
+      final response = await _httpClient
+          .post(
+            Uri.parse('$_baseUrl/elders/$elderId/support/tickets'),
+            headers: <String, String>{
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer $authToken',
+            },
+            body: jsonEncode(<String, dynamic>{
+              'typeCode': typeCode,
+              'subject': subject,
+              'message': message,
+            }),
+          )
+          .timeout(ApiConstants.httpTimeout);
+      final decoded = response.bodyBytes.isNotEmpty
+          ? jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>
+          : null;
+      return (
+        ticket: decoded?['ticket'] as Map<String, dynamic>?,
+        statusCode: response.statusCode,
+      );
+    } catch (_) {
+      return (ticket: null, statusCode: 0);
+    }
+  }
+
+  Future<Map<String, dynamic>?> replySupportTicket({
+    required String elderId,
+    required String authToken,
+    required String ticketId,
+    required String message,
+  }) async {
+    if (!isConfigured) return null;
+    try {
+      final response = await _httpClient
+          .post(
+            Uri.parse(
+              '$_baseUrl/elders/$elderId/support/tickets/$ticketId/messages',
+            ),
+            headers: <String, String>{
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer $authToken',
+            },
+            body: jsonEncode(<String, dynamic>{'message': message}),
+          )
+          .timeout(ApiConstants.httpTimeout);
+      if (response.statusCode < 200 || response.statusCode >= 300) return null;
+      final decoded = jsonDecode(utf8.decode(response.bodyBytes))
+          as Map<String, dynamic>;
+      return decoded['ticket'] as Map<String, dynamic>?;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<Map<String, dynamic>?> fetchDonationCatalog() async {
+    if (!isConfigured) return null;
+    try {
+      final response = await _httpClient
+          .get(Uri.parse('$_baseUrl/packages/donations'))
+          .timeout(ApiConstants.httpTimeout);
+      if (response.statusCode < 200 || response.statusCode >= 300) return null;
+      return jsonDecode(utf8.decode(response.bodyBytes))
+          as Map<String, dynamic>;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<({Map<String, dynamic>? receipt, int statusCode})>
+      submitManualDonation({
+    required String elderId,
+    required String authToken,
+    required String packageId,
+    required String paymentMethod,
+    required String referenceCode,
+    String note = '',
+    required String idempotencyKey,
+  }) async {
+    if (!isConfigured) return (receipt: null, statusCode: 0);
+    try {
+      final response = await _httpClient
+          .post(
+            Uri.parse('$_baseUrl/elders/$elderId/donations/manual'),
+            headers: <String, String>{
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer $authToken',
+              'Idempotency-Key': idempotencyKey,
+            },
+            body: jsonEncode(<String, dynamic>{
+              'packageId': packageId,
+              'paymentMethod': paymentMethod,
+              'referenceCode': referenceCode,
+              'note': note,
+            }),
+          )
+          .timeout(ApiConstants.httpTimeout);
+      final decoded = response.bodyBytes.isNotEmpty
+          ? jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>
+          : null;
+      return (
+        receipt: decoded?['receipt'] as Map<String, dynamic>?,
+        statusCode: response.statusCode,
+      );
+    } catch (_) {
+      return (receipt: null, statusCode: 0);
     }
   }
 }

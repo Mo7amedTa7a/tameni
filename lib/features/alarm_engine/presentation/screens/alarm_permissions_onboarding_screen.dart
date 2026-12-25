@@ -75,6 +75,62 @@ class AlarmPermissionsOnboardingScreen extends ConsumerWidget {
                     onEnable: notifier.requestBatteryExemption,
                   ),
                   const SizedBox(height: AppDimensions.spaceLg),
+                  Card(
+                    child: Padding(
+                      padding: AppDimensions.cardContentPadding,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: <Widget>[
+                          Row(
+                            children: <Widget>[
+                              Icon(
+                                Icons.phonelink_setup_rounded,
+                                size: AppDimensions.elderButtonIconSize,
+                                color: semantics.safe,
+                              ),
+                              const SizedBox(width: AppDimensions.spaceMd),
+                              Expanded(
+                                child: Text(
+                                  l10n.oemGuideTitle,
+                                  style: theme.textTheme.titleLarge,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: AppDimensions.spaceSm),
+                          Text(
+                            l10n.oemGuideSubtitle,
+                            style: theme.textTheme.bodyMedium,
+                          ),
+                          const SizedBox(height: AppDimensions.spaceMd),
+                          _OemStepTile(
+                            brand: l10n.oemHuaweiTitle,
+                            instructions: l10n.oemHuaweiSteps,
+                            theme: theme,
+                          ),
+                          const Divider(),
+                          _OemStepTile(
+                            brand: l10n.oemXiaomiTitle,
+                            instructions: l10n.oemXiaomiSteps,
+                            theme: theme,
+                          ),
+                          const Divider(),
+                          _OemStepTile(
+                            brand: l10n.oemOppoVivoTitle,
+                            instructions: l10n.oemOppoVivoSteps,
+                            theme: theme,
+                          ),
+                          const Divider(),
+                          _OemStepTile(
+                            brand: l10n.oemSamsungTitle,
+                            instructions: l10n.oemSamsungSteps,
+                            theme: theme,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: AppDimensions.spaceLg),
                   OutlinedButton.icon(
                     onPressed: () {
                       HapticFeedback.selectionClick().ignore();
@@ -187,6 +243,35 @@ class _PermissionTileCard extends StatelessWidget {
               ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _OemStepTile extends StatelessWidget {
+  const _OemStepTile({
+    required this.brand,
+    required this.instructions,
+    required this.theme,
+  });
+
+  final String brand;
+  final String instructions;
+  final ThemeData theme;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsetsDirectional.symmetric(
+        vertical: AppDimensions.spaceXs,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Text(brand, style: theme.textTheme.titleMedium),
+          const SizedBox(height: AppDimensions.spaceXs),
+          Text(instructions, style: theme.textTheme.bodyMedium),
+        ],
       ),
     );
   }

@@ -11,7 +11,12 @@ const authRoutes = require('./routes/authRoutes');
 const caregiverRoutes = require('./routes/caregiverRoutes');
 const checkInRoutes = require('./routes/checkInRoutes');
 const cronRoutes = require('./routes/cronRoutes');
+const donationRoutes = require('./routes/donationRoutes');
+const extrasRoutes = require('./routes/extrasRoutes');
 const pairingRoutes = require('./routes/pairingRoutes');
+const sosRoutes = require('./routes/sosRoutes');
+const statusRoutes = require('./routes/statusRoutes');
+const supportRoutes = require('./routes/supportRoutes');
 
 async function ensureDatabaseConnected(req, res, next) {
   const isProd =
@@ -98,12 +103,18 @@ function createApp() {
     });
   });
 
+  app.use('/status', ensureDatabaseConnected);
   app.use('/api/v1', ensureDatabaseConnected);
+  app.use(statusRoutes);
   app.use('/api/v1/auth', authRoutes);
   app.use('/api/v1/pairing', pairingRoutes);
   app.use('/api/v1/cron', cronRoutes);
   app.use('/api/v1', checkInRoutes);
   app.use('/api/v1', caregiverRoutes);
+  app.use('/api/v1', sosRoutes);
+  app.use('/api/v1', extrasRoutes);
+  app.use('/api/v1', supportRoutes);
+  app.use('/api/v1', donationRoutes);
 
   app.use(errorHandler);
   return app;

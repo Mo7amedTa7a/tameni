@@ -463,4 +463,423 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get caregiverBiometricDisabledMsg =>
       'Caregiver biometric lock disabled';
+
+  @override
+  String wakeCountdownMinutesRemaining(int minutes) {
+    return 'Time left before notifying family: $minutes min';
+  }
+
+  @override
+  String get caregiverReminderStyleLabel => 'Daily Check-In Reminder Style';
+
+  @override
+  String get caregiverReminderStyleCall => 'Full-Screen Call';
+
+  @override
+  String get caregiverReminderStyleNotification => 'Standard Notification';
+
+  @override
+  String caregiverStage2DelayLabel(int hours) {
+    return 'Stage 2 (personal message after unanswered alert): ${hours}h';
+  }
+
+  @override
+  String caregiverStage2HoursOption(int hours) {
+    return '${hours}h';
+  }
+
+  @override
+  String get caregiverContactPersonalMsgLabel =>
+      'Private personal message (sent only in Stage 2 — optional)';
+
+  @override
+  String get caregiverPersonalMessageSavedBadge =>
+      'Encrypted personal message saved';
+
+  @override
+  String get elderSosButtonLabel => 'Emergency SOS';
+
+  @override
+  String sosCountdownTitle(int seconds) {
+    return 'Sending SOS in ${seconds}s...';
+  }
+
+  @override
+  String get sosCountdownSubtitle =>
+      'Tapped by mistake? Press the green Cancel button immediately.';
+
+  @override
+  String get sosCountdownCancelButton => 'Cancel — I Am Safe';
+
+  @override
+  String get sosQuotaExceededMsg =>
+      'Daily SOS limit reached (2 alerts per 24 hours).';
+
+  @override
+  String get sosActiveTitle => 'Active SOS Distress Mode';
+
+  @override
+  String get sosActiveSubtitle =>
+      'Emergency contacts have been alerted. Tap below as soon as you are safe.';
+
+  @override
+  String sosActiveRemainingMinutes(int minutes) {
+    return 'Active SOS time remaining: $minutes min';
+  }
+
+  @override
+  String get sosActiveNearbyBroadcastBadge => 'Broadcasting to nearby users';
+
+  @override
+  String get sosActiveResolveButton => 'I Am Safe Now — End SOS';
+
+  @override
+  String get sosCallEmergencyPoliceButton => 'Call Emergency Police (122)';
+
+  @override
+  String get nearbySosScreenTitle => 'Nearby SOS Alerts';
+
+  @override
+  String get nearbySosRefreshAction => 'Refresh nearby alerts';
+
+  @override
+  String get nearbySosPrivacyTitle => 'Nearby Broadcast Settings';
+
+  @override
+  String get nearbySosPrivacyDesc =>
+      'Strictly opt-in. Only when enabled will your active SOS be broadcast to nearby Tameni users.';
+
+  @override
+  String get nearbySosBroadcastSwitchLabel =>
+      'Broadcast active SOS to nearby users';
+
+  @override
+  String get nearbySosSharePhoneSwitchLabel =>
+      'Share phone number with nearby responders during SOS only';
+
+  @override
+  String get nearbySosScanNowButton => 'Check Nearby SOS Alerts';
+
+  @override
+  String get nearbySosNoAlerts => 'No active nearby SOS alerts right now.';
+
+  @override
+  String nearbySosDistanceMeters(int meters) {
+    return 'Approx. distance: $meters m';
+  }
+
+  @override
+  String get nearbySosSafetyReminder =>
+      'Safety reminder: Prioritize your safety and call emergency police (122) if needed.';
+
+  @override
+  String get nearbySosOpenMapsButton => 'Open Directions in Google Maps';
+
+  @override
+  String get nearbySosCallRequesterButton => 'Call Requester';
+
+  @override
+  String get nearbySosReportAbuseButton => 'Report Abuse';
+
+  @override
+  String get nearbySosReportSuccessMsg => 'Abuse report submitted for review.';
+
+  @override
+  String get nearbySosReportFailedMsg => 'Could not submit report right now.';
+
+  @override
+  String get oemGuideTitle => 'Manufacturer Background & Lock-Screen Guide';
+
+  @override
+  String get oemGuideSubtitle =>
+      'Some Android brands restrict background alarms. Follow your phone brand steps:';
+
+  @override
+  String get oemHuaweiTitle => 'Huawei / Honor';
+
+  @override
+  String get oemHuaweiSteps =>
+      'Settings -> Battery -> App Launch -> disable Manage Automatically for Tameni and enable Auto-launch & Background.';
+
+  @override
+  String get oemXiaomiTitle => 'Xiaomi / Redmi / POCO';
+
+  @override
+  String get oemXiaomiSteps =>
+      'Settings -> Apps -> Tameni -> enable Autostart, Display on Lock Screen, and Display Pop-up Windows in Background.';
+
+  @override
+  String get oemOppoVivoTitle => 'Oppo / Realme / Vivo';
+
+  @override
+  String get oemOppoVivoSteps =>
+      'Settings -> App Management -> Tameni -> Battery Usage -> allow Background Activity & Auto-launch.';
+
+  @override
+  String get oemSamsungTitle => 'Samsung';
+
+  @override
+  String get oemSamsungSteps =>
+      'Settings -> Apps -> Tameni -> Battery -> choose Unrestricted.';
+
+  @override
+  String get onboardingScreenTitle => 'Tameni Interactive Guide';
+
+  @override
+  String get onboardingStep1Title => 'One-Tap Daily Check-In';
+
+  @override
+  String get onboardingStep1Body =>
+      'Each day at the scheduled time, tap the green I Am Safe button to reassure your family — works 100% offline.';
+
+  @override
+  String get onboardingStep2Title => 'Smart Automatic Escalation';
+
+  @override
+  String get onboardingStep2Body =>
+      'If unanswered, alarms escalate step-by-step and the server alerts your family with a temporary status link.';
+
+  @override
+  String get onboardingStep3Title => 'Safe Instant SOS';
+
+  @override
+  String get onboardingStep3Body =>
+      'In emergencies, SOS starts a 3-second cancellable countdown to prevent accidental triggers before alerting contacts.';
+
+  @override
+  String get onboardingStep4Title => 'Strict Privacy by Default';
+
+  @override
+  String get onboardingStep4Body =>
+      'No continuous background location tracking. Location is shared only during consented emergencies and revoked once safe.';
+
+  @override
+  String get onboardingTestSoundButton => 'Test Alarm Sound';
+
+  @override
+  String get onboardingNextButton => 'Next';
+
+  @override
+  String get onboardingFinishButton => 'Start Using Tameni';
+
+  @override
+  String get notificationsScreenTitle => 'Notifications Log';
+
+  @override
+  String get notificationsMarkAllReadButton => 'Mark All Read';
+
+  @override
+  String get notificationsEmptyText => 'No notifications recorded yet.';
+
+  @override
+  String get privacyPolicyScreenTitle => 'Privacy Policy & Terms';
+
+  @override
+  String get privacySectionLocationTitle => 'Emergency-Only Location';
+
+  @override
+  String get privacySectionLocationBody =>
+      'Tameni never performs continuous background tracking. Location is captured only with explicit consent during active escalation or confirmed SOS and revoked once confirmed safe.';
+
+  @override
+  String get privacySectionStorageTitle =>
+      'Encrypted Storage & Personal Messages';
+
+  @override
+  String get privacySectionStorageBody =>
+      'Tokens, emergency contacts, and personal messages are stored in OS-encrypted storage (Android Keystore / iOS Keychain) with cleartext backup disabled and HTTPS/TLS enforced.';
+
+  @override
+  String get privacySectionNearbyTitle => 'Optional Nearby SOS Broadcast';
+
+  @override
+  String get privacySectionNearbyBody =>
+      'Nearby broadcast is disabled by default. Sharing a phone number requires separate consent and ends automatically when SOS resolves.';
+
+  @override
+  String get privacySectionDeletionTitle =>
+      'Data Retention & Permanent Deletion';
+
+  @override
+  String get privacySectionDeletionBody =>
+      'You may log out anytime to revoke your session or permanently delete your account from Profile Settings, purging all records immediately.';
+
+  @override
+  String get accountScreenTitle => 'Profile, Language & Account';
+
+  @override
+  String get accountProfileSectionTitle => 'Profile Details';
+
+  @override
+  String get accountDeviceNameLabel => 'Elder Device Name';
+
+  @override
+  String get accountFullNameLabel => 'Full Name (optional)';
+
+  @override
+  String get accountAgeLabel => 'Age (optional)';
+
+  @override
+  String get accountPhoneLabel => 'International E.164 Phone (optional)';
+
+  @override
+  String get accountGenderMale => 'Male';
+
+  @override
+  String get accountGenderFemale => 'Female';
+
+  @override
+  String get accountSavedSuccessMsg => 'Profile saved successfully.';
+
+  @override
+  String get languageSectionTitle => 'App Language';
+
+  @override
+  String get accountSecurityZoneTitle => 'Session Security & Account Deletion';
+
+  @override
+  String get accountLogoutButton => 'Log Out & Revoke Session';
+
+  @override
+  String get accountLoggedOutMsg => 'Session logged out and revoked.';
+
+  @override
+  String get accountDeleteButton => 'Delete Account Permanently';
+
+  @override
+  String get accountDeleteConfirmTitle => 'Confirm Permanent Deletion';
+
+  @override
+  String get accountDeleteConfirmBody =>
+      'This permanently erases all schedules, emergency contacts, and logs and cannot be undone.';
+
+  @override
+  String get accountDeletedSuccessMsg =>
+      'Account and all associated data permanently deleted.';
+
+  @override
+  String get supportScreenTitle => 'Support Tickets';
+
+  @override
+  String get supportNewTicketButton => 'New Ticket';
+
+  @override
+  String get supportEmptyText =>
+      'No support tickets yet. Open a ticket anytime you need assistance.';
+
+  @override
+  String get supportStatusNew => 'New';
+
+  @override
+  String get supportStatusInProgress => 'In Progress';
+
+  @override
+  String get supportStatusResolved => 'Resolved';
+
+  @override
+  String get supportStatusClosed => 'Closed';
+
+  @override
+  String get supportTypeAlarm => 'Alarm or Schedule Issue';
+
+  @override
+  String get supportTypeSos => 'SOS or Emergency Alert Issue';
+
+  @override
+  String get supportTypePairing => 'Family Pairing Issue';
+
+  @override
+  String get supportTypeAccount => 'Account & Privacy';
+
+  @override
+  String get supportTypeSuggestion => 'Feature Suggestion';
+
+  @override
+  String get supportSubjectLabel => 'Subject';
+
+  @override
+  String get supportMessageLabel => 'Details';
+
+  @override
+  String get supportSendButton => 'Send';
+
+  @override
+  String get supportReplyHint => 'Write your reply...';
+
+  @override
+  String get supportCreatedSuccessMsg =>
+      'Support ticket submitted successfully.';
+
+  @override
+  String get supportPendingOpenTicketError =>
+      'You already have an open ticket awaiting reply.';
+
+  @override
+  String get supportSubmitFailedMsg => 'Could not submit ticket right now.';
+
+  @override
+  String get donationsScreenTitle => 'Support Tameni Service';
+
+  @override
+  String get donationsHeaderTitle => 'Help Keep Tameni Free for Seniors';
+
+  @override
+  String get donationsHeaderSubtitle =>
+      'Optional contributions help cover hosting and emergency notification costs.';
+
+  @override
+  String get donationsManualTransferTitle =>
+      'Submit Manual Transfer Receipt (InstaPay / Vodafone Cash)';
+
+  @override
+  String get donationsReferenceLabel => 'Transaction Reference Code';
+
+  @override
+  String get donationsNoteLabel => 'Optional Note';
+
+  @override
+  String get donationsSubmitReceiptButton => 'Submit Receipt for Review';
+
+  @override
+  String get donationsReferenceRequiredError =>
+      'Enter a valid reference code (at least 4 characters).';
+
+  @override
+  String get donationsSubmittedSuccessMsg =>
+      'Thank you! Your receipt was recorded in the audit log for review.';
+
+  @override
+  String get donationsSubmittedFailedMsg =>
+      'Could not submit receipt right now.';
+
+  @override
+  String get caregiverServicesHubTitle => 'Additional Safety & Support Tools';
+
+  @override
+  String get caregiverLockNotificationSwitchLabel =>
+      'Persistent Lock-Screen SOS Shortcut (Android)';
+
+  @override
+  String get caregiverOpenOemGuideButton => 'OEM Background & Battery Guide';
+
+  @override
+  String get caregiverOpenAccountButton => 'Profile, Language & Account';
+
+  @override
+  String get caregiverOpenSupportButton => 'Support Tickets';
+
+  @override
+  String get caregiverOpenDonationsButton => 'Support the Service';
+
+  @override
+  String get caregiverOpenOnboardingButton => 'Interactive Guide';
+
+  @override
+  String get caregiverOpenPrivacyButton => 'Privacy Policy & Terms';
+
+  @override
+  String get caregiverOpenNotificationsButton => 'Notifications Log';
+
+  @override
+  String get caregiverOpenNearbySosButton => 'Nearby SOS Alerts';
 }

@@ -21,6 +21,13 @@ const scheduleSchema = new mongoose.Schema(
     stage1Minutes: { type: Number, required: true, min: 1, default: 30 },
     stage2Minutes: { type: Number, required: true, min: 1, default: 15 },
     stage3Minutes: { type: Number, required: true, min: 1, default: 15 },
+    reminderStyle: {
+      type: String,
+      enum: ['full_screen_call', 'notification'],
+      required: true,
+      default: 'full_screen_call',
+    },
+    stage2AfterMinutes: { type: Number, required: true, min: 1, default: 2880 },
     updatedAt: { type: Date, required: true, default: () => new Date() },
     updatedByActorId: { type: String, required: true, default: 'system' },
   },
@@ -36,13 +43,39 @@ const heartbeatSchema = new mongoose.Schema(
   { _id: false }
 );
 
+const sosSettingsSchema = new mongoose.Schema(
+  {
+    broadcastToNearby: { type: Boolean, required: true, default: false },
+    sharePhoneWithNearby: { type: Boolean, required: true, default: false },
+    dailySosQuotaMax: { type: Number, required: true, min: 1, max: 5, default: 2 },
+  },
+  { _id: false }
+);
+
+const profileSchema = new mongoose.Schema(
+  {
+    fullName: { type: String, default: '', trim: true, maxlength: 120 },
+    age: { type: Number, min: 1, max: 130, default: null },
+    gender: {
+      type: String,
+      enum: ['', 'male', 'female'],
+      default: '',
+    },
+    phone: { type: String, default: null },
+  },
+  { _id: false }
+);
+
 const elderSchema = new mongoose.Schema(
   {
     elderId: { type: String, required: true, unique: true, index: true },
     deviceName: { type: String, required: true, default: 'Elder Device' },
+    profile: { type: profileSchema, default: () => ({}) },
     schedule: { type: scheduleSchema, default: () => ({}) },
+    sosSettings: { type: sosSettingsSchema, default: () => ({}) },
     locationConsentEnabled: { type: Boolean, required: true, default: false },
     biometricLockEnabled: { type: Boolean, required: true, default: false },
+    tokenVersion: { type: Number, required: true, default: 1 },
     latestHeartbeat: { type: heartbeatSchema, default: null },
     lastEmergencyAlertAt: { type: Date, default: null },
   },

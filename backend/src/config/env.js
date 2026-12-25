@@ -32,6 +32,11 @@ function getEnv() {
     lowBatteryThreshold: 15,
     minSlotBufferMinutes: 15,
     watchdogGraceMinutes: Number(process.env.WATCHDOG_GRACE_MINUTES || 2),
+    publicBaseUrl: (
+      process.env.PUBLIC_BASE_URL || 'https://tameni-theta.vercel.app'
+    )
+      .trim()
+      .replace(/\/+$/, ''),
     cronSecret: (process.env.CRON_SECRET || '').trim(),
     maintenanceMode: process.env.MAINTENANCE_MODE === 'true',
     maintenanceMessage: (process.env.MAINTENANCE_MESSAGE || '').trim(),

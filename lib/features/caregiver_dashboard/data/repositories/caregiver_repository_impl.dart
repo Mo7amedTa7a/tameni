@@ -69,6 +69,7 @@ class CaregiverRepositoryImpl implements CaregiverRepository {
     required String relationship,
     required String rawPhone,
     String? telegramUsername,
+    String? personalMessage,
     required DateTime now,
   }) async {
     final verified = PairingRbacGuard.requireVerifiedCaregiver(session);
@@ -78,6 +79,14 @@ class CaregiverRepositoryImpl implements CaregiverRepository {
     }
     final normalizedTelegram =
         PhoneSanitizer.sanitizeTelegramUsername(telegramUsername);
+    final trimmedPersonal = personalMessage?.trim();
+    final normalizedPersonal =
+        trimmedPersonal != null && trimmedPersonal.isNotEmpty
+            ? trimmedPersonal.substring(
+                0,
+                trimmedPersonal.length > 500 ? 500 : trimmedPersonal.length,
+              )
+            : null;
 
     final trimmedName = name.trim();
     final trimmedRelation = relationship.trim();
@@ -92,6 +101,7 @@ class CaregiverRepositoryImpl implements CaregiverRepository {
       relationship: trimmedRelation,
       e164Phone: e164,
       telegramUsername: normalizedTelegram,
+      personalMessage: normalizedPersonal,
       updatedAt: utcNow,
       updatedByActorId: verified.caregiverId,
     );

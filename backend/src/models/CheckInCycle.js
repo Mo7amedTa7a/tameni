@@ -30,6 +30,7 @@ const checkInCycleSchema = new mongoose.Schema(
     nextEscalationAt: { type: Date, default: null },
     acknowledgedAt: { type: Date, default: null },
     escalatedAt: { type: Date, default: null },
+    stage2DispatchedAt: { type: Date, default: null },
     emergencyLocation: { type: emergencyLocationSchema, default: null },
     history: { type: [transitionRecordSchema], default: () => [] },
   },
