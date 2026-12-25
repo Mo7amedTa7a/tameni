@@ -568,7 +568,7 @@ describe('Tameni Express + MongoDB Security & Sync API', () => {
     assert.equal(sentMessages[0].android.priority, 'high');
     assert.equal(
       sentMessages[0].android.notification.channelId,
-      'tameni_urgent_escalation_channel'
+      'tameni_urgent_alarm_v2'
     );
     assert.ok(
       deliveries.some(

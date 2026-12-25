@@ -7,6 +7,9 @@ abstract final class AppColors {
   /// Warm Off-White / Soft Ivory background surface to reduce eye strain.
   static const Color backgroundSurface = Color(0xFFFAF8F5);
 
+  /// Subtle warm inset surface for time badges, grouped strips, and secondary pills.
+  static const Color warmSurfaceAlt = Color(0xFFF3EFE8);
+
   /// Pure Crisp White for elevated cards and containers.
   static const Color cardSurface = Color(0xFFFFFFFF);
 
@@ -21,14 +24,17 @@ abstract final class AppColors {
 
   /// Deep Teal / Emerald for primary check-in actions and safe status.
   static const Color primarySafe = Color(0xFF0F766E);
+  static const Color primarySafeDark = Color(0xFF0B5C56);
   static const Color onPrimarySafe = Color(0xFFFFFFFF);
   static const Color safeContainer = Color(0xFFE6F4F2);
+  static const Color safeHalo = Color(0xFFCDEBE6);
   static const Color safeBorder = Color(0xFF99D5CF);
 
   /// Warm Amber for pre-escalation reminder warnings.
   static const Color warningAmber = Color(0xFFD97706);
   static const Color onWarningAmber = Color(0xFFFFFFFF);
   static const Color warningContainer = Color(0xFFFEF3C7);
+  static const Color warningHalo = Color(0xFFFDE68A);
   static const Color warningTextDark = Color(0xFF78350F);
   static const Color warningBorder = Color(0xFFF59E0B);
 
@@ -36,8 +42,14 @@ abstract final class AppColors {
   static const Color emergencyRed = Color(0xFFDC2626);
   static const Color onEmergencyRed = Color(0xFFFFFFFF);
   static const Color emergencyContainer = Color(0xFFFEE2E2);
+  static const Color emergencyHalo = Color(0xFFFECACA);
   static const Color emergencyTextDark = Color(0xFF7F1D1D);
   static const Color emergencyBorder = Color(0xFFF87171);
+
+  /// Soft tactile ambient shadows (never harsh black).
+  static const Color subtleShadow = Color(0x141E242B);
+  static const Color safeShadow = Color(0x330F766E);
+  static const Color emergencyShadow = Color(0x26DC2626);
 
   /// Neutral disabled states.
   static const Color disabledSurface = Color(0xFFE8E4DC);

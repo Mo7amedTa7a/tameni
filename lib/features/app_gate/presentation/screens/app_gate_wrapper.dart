@@ -26,21 +26,45 @@ class AppGateWrapper extends ConsumerStatefulWidget {
   ConsumerState<AppGateWrapper> createState() => _AppGateWrapperState();
 }
 
-class _AppGateWrapperState extends ConsumerState<AppGateWrapper> {
+class _AppGateWrapperState extends ConsumerState<AppGateWrapper>
+    with WidgetsBindingObserver {
   final NativeSafetyBridge _nativeBridge = NativeSafetyBridge();
+  Timer? _foregroundAlarmSyncTimer;
   bool _handlingAction = false;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _nativeBridge.listenForActions(_handleNativeAction);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       unawaited(_consumeInitialAction());
     });
+    _foregroundAlarmSyncTimer = Timer.periodic(
+      const Duration(seconds: 15),
+      (_) {
+        if (!mounted) return;
+        unawaited(
+          ref.read(alarmEngineProvider.notifier).reconcileForegroundState(),
+        );
+      },
+    );
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && mounted) {
+      unawaited(
+        ref.read(alarmEngineProvider.notifier).reconcileForegroundState(),
+      );
+    }
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _foregroundAlarmSyncTimer?.cancel();
+    _foregroundAlarmSyncTimer = null;
     _nativeBridge.clearActionListener();
     super.dispose();
   }

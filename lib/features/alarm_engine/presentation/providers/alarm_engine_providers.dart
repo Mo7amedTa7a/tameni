@@ -193,6 +193,13 @@ class AlarmEngineNotifier extends AsyncNotifier<AlarmEngineState> {
       }
     }
 
+    // If the app opened/woke directly into an active alarm stage, start native alarm audio immediately.
+    if (cycle.currentStage.requiresLoudUrgentAlarm) {
+      unawaited(ref.read(alarmFeedbackServiceProvider).playUrgentAlarm());
+    } else if (cycle.currentStage.requiresFullScreenWake) {
+      unawaited(ref.read(alarmFeedbackServiceProvider).playGentleAlarm());
+    }
+
     final permissions = await scheduler.checkPermissions();
     final heartbeat = await heartbeatService.captureHeartbeat(now: now);
     final pendingQueue = await checkInRepo.loadPendingSyncQueue();
@@ -276,6 +283,59 @@ class AlarmEngineNotifier extends AsyncNotifier<AlarmEngineState> {
   Future<void> refreshAndReconcile() async {
     state = const AsyncLoading();
     state = await AsyncValue.guard(_loadAndReconcile);
+  }
+
+  /// Lightweight foreground/resume check: flips to wake screen & plays native alarm if due.
+  Future<void> reconcileForegroundState() async {
+    final current = state.valueOrNull;
+    if (current == null || !current.schedule.isEnabled) return;
+
+    final now = ref.read(clockProvider)();
+    final checkInRepo = ref.read(checkInRepositoryProvider);
+    final feedback = ref.read(alarmFeedbackServiceProvider);
+    final previousStage = current.cycle.currentStage;
+
+    CheckInCycle updated = current.cycle;
+    if (updated.currentStage == EscalationStage.acknowledged) {
+      final dueSlot = current.schedule.latestDueSlotOnOrBefore(now);
+      if (dueSlot.scheduledUtc.isAfter(updated.scheduledAt) &&
+          !now.isBefore(dueSlot.scheduledUtc)) {
+        updated = await checkInRepo.initializeOrRestoreCycle(
+          cycleId: dueSlot.cycleId,
+          scheduledAt: dueSlot.scheduledUtc,
+          now: now,
+          policy: current.schedule.policy,
+        );
+      }
+    } else {
+      updated = (await checkInRepo.reconcileCycle(
+            now: now,
+            policy: current.schedule.policy,
+          )) ??
+          updated;
+    }
+
+    if (updated.currentStage == previousStage &&
+        updated.cycleId == current.cycle.cycleId) {
+      return;
+    }
+
+    if (updated.currentStage.requiresLoudUrgentAlarm) {
+      unawaited(feedback.playUrgentAlarm());
+    } else if (updated.currentStage.requiresFullScreenWake) {
+      unawaited(feedback.playGentleAlarm());
+    }
+
+    final queue = await checkInRepo.loadPendingSyncQueue();
+    state = AsyncData(
+      AlarmEngineState(
+        cycle: updated,
+        schedule: current.schedule,
+        permissions: current.permissions,
+        heartbeat: current.heartbeat,
+        pendingSyncCount: queue.length,
+      ),
+    );
   }
 
   Future<void> confirmSafeFromAlarm() async {

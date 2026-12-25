@@ -126,8 +126,8 @@ async function sendFcmToPairedCaregivers({
           priority: 'high',
           notification: {
             channelId: isEmergency
-              ? 'tameni_urgent_escalation_channel'
-              : 'tameni_gentle_checkin_channel',
+              ? 'tameni_urgent_alarm_v2'
+              : 'tameni_gentle_alarm_v2',
             priority: 'max',
             defaultSound: true,
             defaultVibrateTimings: true,

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tameni/core/theme/app_dimensions.dart';
 import 'package:tameni/core/theme/app_theme.dart';
 import 'package:tameni/core/utils/egyptian_national_id_validator.dart';
+import 'package:tameni/core/widgets/tameni_ui_components.dart';
 import 'package:tameni/features/account/presentation/providers/account_providers.dart';
 import 'package:tameni/l10n/app_localizations.dart';
 
@@ -127,39 +128,49 @@ class _NationalIdAuthScreenState extends ConsumerState<NationalIdAuthScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              // Privacy & Security Reassurance Card
-              Card(
-                color: semantics.safeContainer,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
-                  side: BorderSide(color: semantics.safeBorder),
+              // Branded Privacy Hero Banner
+              Container(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: AlignmentDirectional.topStart,
+                    end: AlignmentDirectional.bottomEnd,
+                    colors: <Color>[semantics.safe, semantics.safeDark],
+                  ),
+                  borderRadius: BorderRadius.circular(AppDimensions.radiusLg),
                 ),
-                child: Padding(
-                  padding: AppDimensions.caregiverCardPadding,
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Icon(
-                        Icons.verified_user_outlined,
-                        color: semantics.safe,
-                      ),
-                      const SizedBox(width: AppDimensions.spaceSm),
-                      Expanded(
-                        child: Text(
-                          l10n.nationalIdPrivacyNotice,
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: semantics.safe,
-                          ),
+                padding: AppDimensions.caregiverCardPadding,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: <Widget>[
+                    TameniIconMedallion(
+                      icon: Icons.verified_user_rounded,
+                      iconColor: semantics.onSafe,
+                      backgroundColor: semantics.onSafe.withValues(alpha: 0.18),
+                      iconSize: AppDimensions.elderButtonIconSize,
+                      innerPadding: AppDimensions.spaceSm,
+                    ),
+                    const SizedBox(width: AppDimensions.spaceMd),
+                    Expanded(
+                      child: Text(
+                        l10n.nationalIdPrivacyNotice,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: semantics.onSafe,
                         ),
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
               if (currentProfile != null &&
                   currentProfile.hasNationalId) ...<Widget>[
                 const SizedBox(height: AppDimensions.spaceSm),
                 Card(
+                  color: semantics.safeContainer,
+                  shape: RoundedRectangleBorder(
+                    borderRadius:
+                        BorderRadius.circular(AppDimensions.radiusMd),
+                    side: BorderSide(color: semantics.safeBorder),
+                  ),
                   child: ListTile(
                     leading: Icon(Icons.badge_rounded, color: semantics.safe),
                     title: Text(l10n.nationalIdCurrentRegisteredLabel),
@@ -209,7 +220,6 @@ class _NationalIdAuthScreenState extends ConsumerState<NationalIdAuthScreen> {
                           decoration: InputDecoration(
                             labelText: l10n.nationalIdFullNameLabel,
                             prefixIcon: const Icon(Icons.person_rounded),
-                            border: const OutlineInputBorder(),
                           ),
                         ),
                         const SizedBox(height: AppDimensions.spaceMd),
@@ -224,7 +234,6 @@ class _NationalIdAuthScreenState extends ConsumerState<NationalIdAuthScreen> {
                           labelText: l10n.nationalIdFieldLabel,
                           hintText: l10n.nationalIdFieldHint,
                           prefixIcon: const Icon(Icons.badge_outlined),
-                          border: const OutlineInputBorder(),
                         ),
                       ),
                       if (_livePreview != null) ...<Widget>[
@@ -234,23 +243,24 @@ class _NationalIdAuthScreenState extends ConsumerState<NationalIdAuthScreen> {
                             spacing: AppDimensions.spaceSm,
                             runSpacing: AppDimensions.spaceXs,
                             children: <Widget>[
-                              Chip(
-                                avatar: Icon(
-                                  Icons.check_circle_rounded,
-                                  color: semantics.safe,
+                              TameniStatusPill(
+                                icon: Icons.check_circle_rounded,
+                                label: l10n.nationalIdPreviewAgeGender(
+                                  _livePreview!.age ?? 0,
+                                  _livePreview!.gender == 'male'
+                                      ? l10n.accountGenderMale
+                                      : l10n.accountGenderFemale,
                                 ),
-                                label: Text(
-                                  l10n.nationalIdPreviewAgeGender(
-                                    _livePreview!.age ?? 0,
-                                    _livePreview!.gender == 'male'
-                                        ? l10n.accountGenderMale
-                                        : l10n.accountGenderFemale,
-                                  ),
-                                ),
+                                foregroundColor: semantics.safe,
+                                backgroundColor: semantics.safeContainer,
+                                borderColor: semantics.safeBorder,
                               ),
-                              Chip(
-                                avatar: const Icon(Icons.lock_outline_rounded),
-                                label: Text(_livePreview!.masked ?? ''),
+                              TameniStatusPill(
+                                icon: Icons.lock_outline_rounded,
+                                label: _livePreview!.masked ?? '',
+                                foregroundColor: semantics.safe,
+                                backgroundColor: semantics.warmInset,
+                                borderColor: semantics.cardBorder,
                               ),
                             ],
                           )
@@ -272,7 +282,6 @@ class _NationalIdAuthScreenState extends ConsumerState<NationalIdAuthScreen> {
                           labelText: l10n.nationalIdPinLabel,
                           hintText: l10n.nationalIdPinHint,
                           prefixIcon: const Icon(Icons.password_rounded),
-                          border: const OutlineInputBorder(),
                           suffixIcon: IconButton(
                             onPressed: () =>
                                 setState(() => _obscurePin = !_obscurePin),
@@ -293,7 +302,6 @@ class _NationalIdAuthScreenState extends ConsumerState<NationalIdAuthScreen> {
                           decoration: InputDecoration(
                             labelText: l10n.accountPhoneLabel,
                             prefixIcon: const Icon(Icons.phone_outlined),
-                            border: const OutlineInputBorder(),
                           ),
                         ),
                       ],

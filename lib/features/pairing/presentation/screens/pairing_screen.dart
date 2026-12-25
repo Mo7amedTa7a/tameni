@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tameni/core/constants/alarm_constants.dart';
 import 'package:tameni/core/theme/app_dimensions.dart';
 import 'package:tameni/core/theme/app_theme.dart';
+import 'package:tameni/core/widgets/tameni_ui_components.dart';
 import 'package:tameni/features/account/presentation/screens/national_id_auth_screen.dart';
 import 'package:tameni/features/pairing/domain/entities/app_mode.dart';
 import 'package:tameni/features/pairing/domain/exceptions/pairing_exception.dart';
@@ -70,87 +71,120 @@ class _PairingScreenState extends ConsumerState<PairingScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
                   if (session != null && session.isVerified) ...<Widget>[
-                    Card(
-                      color: semantics.safeContainer,
-                      shape: RoundedRectangleBorder(
+                    Container(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: AlignmentDirectional.topStart,
+                          end: AlignmentDirectional.bottomEnd,
+                          colors: <Color>[semantics.safe, semantics.safeDark],
+                        ),
                         borderRadius:
-                            BorderRadius.circular(AppDimensions.radiusMd),
-                        side: BorderSide(color: semantics.safeBorder),
+                            BorderRadius.circular(AppDimensions.radiusLg),
+                        boxShadow: <BoxShadow>[
+                          BoxShadow(
+                            color: semantics.safeShadow,
+                            blurRadius: 16,
+                            offset: const Offset(0, 6),
+                          ),
+                        ],
                       ),
-                      child: Padding(
-                        padding: AppDimensions.caregiverCardPadding,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: <Widget>[
-                            Row(
-                              children: <Widget>[
-                                Icon(
+                      padding: AppDimensions.caregiverCardPadding,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: <Widget>[
+                          Row(
+                            children: <Widget>[
+                              Container(
+                                padding: const EdgeInsetsDirectional.all(
+                                  AppDimensions.spaceSm,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: semantics.onSafe.withValues(alpha: 0.2),
+                                  shape: BoxShape.circle,
+                                ),
+                                child: Icon(
                                   Icons.verified_user_rounded,
-                                  color: semantics.safe,
+                                  color: semantics.onSafe,
                                 ),
-                                const SizedBox(width: AppDimensions.spaceSm),
-                                Expanded(
-                                  child: Text(
-                                    l10n.pairingActiveSessionBadge(
-                                      session.caregiverName,
-                                    ),
-                                    style:
-                                        theme.textTheme.titleMedium?.copyWith(
-                                      color: semantics.safe,
-                                    ),
+                              ),
+                              const SizedBox(width: AppDimensions.spaceMd),
+                              Expanded(
+                                child: Text(
+                                  l10n.pairingActiveSessionBadge(
+                                    session.caregiverName,
+                                  ),
+                                  style: theme.textTheme.titleMedium?.copyWith(
+                                    color: semantics.onSafe,
                                   ),
                                 ),
-                              ],
-                            ),
-                            if (state.pairedElderName != null &&
-                                state.pairedElderName!.isNotEmpty) ...<Widget>[
-                              const SizedBox(height: AppDimensions.spaceXs),
-                              Text(
-                                l10n.pairingMonitoringElderLabel(
-                                  state.pairedElderName!,
-                                ),
-                                style: theme.textTheme.bodyMedium,
                               ),
                             ],
-                            if (state.pairedElderNationalIdMasked != null &&
-                                state.pairedElderNationalIdMasked!
-                                    .isNotEmpty) ...<Widget>[
-                              const SizedBox(height: AppDimensions.spaceXs),
-                              Text(
-                                '${l10n.nationalIdCurrentRegisteredLabel}: ${state.pairedElderNationalIdMasked}',
-                                style: theme.textTheme.bodySmall,
+                          ),
+                          if (state.pairedElderName != null &&
+                              state.pairedElderName!.isNotEmpty) ...<Widget>[
+                            const SizedBox(height: AppDimensions.spaceSm),
+                            Text(
+                              l10n.pairingMonitoringElderLabel(
+                                state.pairedElderName!,
                               ),
-                            ],
-                            const SizedBox(height: AppDimensions.spaceMd),
-                            Wrap(
-                              spacing: AppDimensions.spaceSm,
-                              runSpacing: AppDimensions.spaceSm,
-                              children: <Widget>[
-                                if (state.appMode != AppMode.caregiver)
-                                  FilledButton.icon(
-                                    onPressed: () async {
-                                      HapticFeedback.selectionClick().ignore();
-                                      await controller
-                                          .switchMode(AppMode.caregiver);
-                                      if (context.mounted) {
-                                        Navigator.of(context).pop();
-                                      }
-                                    },
-                                    icon: const Icon(Icons.dashboard_rounded),
-                                    label: Text(l10n.modeSwitchToCaregiver),
-                                  ),
-                                OutlinedButton.icon(
-                                  onPressed: () async {
-                                    HapticFeedback.heavyImpact().ignore();
-                                    await controller.unpair();
-                                  },
-                                  icon: const Icon(Icons.link_off_rounded),
-                                  label: Text(l10n.pairingUnpairButton),
-                                ),
-                              ],
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                color: semantics.onSafe.withValues(alpha: 0.92),
+                              ),
                             ),
                           ],
-                        ),
+                          if (state.pairedElderNationalIdMasked != null &&
+                              state.pairedElderNationalIdMasked!
+                                  .isNotEmpty) ...<Widget>[
+                            const SizedBox(height: AppDimensions.spaceXs),
+                            Text(
+                              '${l10n.nationalIdCurrentRegisteredLabel}: ${state.pairedElderNationalIdMasked}',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: semantics.onSafe.withValues(alpha: 0.85),
+                              ),
+                            ),
+                          ],
+                          const SizedBox(height: AppDimensions.spaceMd),
+                          Wrap(
+                            spacing: AppDimensions.spaceSm,
+                            runSpacing: AppDimensions.spaceSm,
+                            children: <Widget>[
+                              if (state.appMode != AppMode.caregiver)
+                                ElevatedButton.icon(
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor:
+                                        theme.colorScheme.surfaceContainerLowest,
+                                    foregroundColor: semantics.safe,
+                                  ),
+                                  onPressed: () async {
+                                    HapticFeedback.selectionClick().ignore();
+                                    await controller
+                                        .switchMode(AppMode.caregiver);
+                                    if (context.mounted) {
+                                      Navigator.of(context).pop();
+                                    }
+                                  },
+                                  icon: const Icon(Icons.dashboard_rounded),
+                                  label: Text(l10n.modeSwitchToCaregiver),
+                                ),
+                              OutlinedButton.icon(
+                                style: OutlinedButton.styleFrom(
+                                  backgroundColor: Colors.transparent,
+                                  foregroundColor: semantics.onSafe,
+                                  side: BorderSide(
+                                    color: semantics.onSafe
+                                        .withValues(alpha: 0.6),
+                                  ),
+                                ),
+                                onPressed: () async {
+                                  HapticFeedback.heavyImpact().ignore();
+                                  await controller.unpair();
+                                },
+                                icon: const Icon(Icons.link_off_rounded),
+                                label: Text(l10n.pairingUnpairButton),
+                              ),
+                            ],
+                          ),
+                        ],
                       ),
                     ),
                     const SizedBox(height: AppDimensions.spaceMd),
@@ -164,22 +198,11 @@ class _PairingScreenState extends ConsumerState<PairingScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: <Widget>[
-                            Row(
-                              children: <Widget>[
-                                Icon(
-                                  Icons.people_alt_rounded,
-                                  color: semantics.safe,
-                                ),
-                                const SizedBox(width: AppDimensions.spaceSm),
-                                Expanded(
-                                  child: Text(
-                                    l10n.pairingLinkedFamilyTitle,
-                                    style: theme.textTheme.titleMedium,
-                                  ),
-                                ),
-                              ],
+                            TameniSectionHeader(
+                              icon: Icons.people_alt_rounded,
+                              title: l10n.pairingLinkedFamilyTitle,
                             ),
-                            const SizedBox(height: AppDimensions.spaceXs),
+                            const SizedBox(height: AppDimensions.spaceSm),
                             Wrap(
                               spacing: AppDimensions.spaceSm,
                               runSpacing: AppDimensions.spaceXs,
@@ -202,21 +225,17 @@ class _PairingScreenState extends ConsumerState<PairingScreen> {
                     const SizedBox(height: AppDimensions.spaceMd),
                   ],
 
-                  // Elder OTP/QR Generation Card
+                  // Card 1: Elder OTP/QR Generation Card
                   Card(
                     child: Padding(
                       padding: AppDimensions.caregiverCardPadding,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: <Widget>[
-                          Text(
-                            l10n.pairingElderCardTitle,
-                            style: theme.textTheme.titleLarge,
-                          ),
-                          const SizedBox(height: AppDimensions.spaceXs),
-                          Text(
-                            l10n.pairingSingleUseNotice,
-                            style: theme.textTheme.bodyMedium,
+                          TameniSectionHeader(
+                            icon: Icons.elderly_rounded,
+                            title: l10n.pairingElderCardTitle,
+                            subtitle: l10n.pairingSingleUseNotice,
                           ),
                           const SizedBox(height: AppDimensions.spaceMd),
                           if (activeToken != null &&
@@ -224,7 +243,7 @@ class _PairingScreenState extends ConsumerState<PairingScreen> {
                             if (!state.isTokenSyncedRemotely) ...<Widget>[
                               Container(
                                 padding: const EdgeInsetsDirectional.all(
-                                  AppDimensions.spaceSm,
+                                  AppDimensions.spaceMd,
                                 ),
                                 decoration: BoxDecoration(
                                   color: semantics.warningContainer,
@@ -244,62 +263,123 @@ class _PairingScreenState extends ConsumerState<PairingScreen> {
                               ),
                               const SizedBox(height: AppDimensions.spaceMd),
                             ],
-                            Center(
-                              child: QrCodeBox(data: activeToken.qrPayload),
-                            ),
-                            const SizedBox(height: AppDimensions.spaceMd),
-                            SelectableText(
-                              '${l10n.pairingOtpLabel}: ${activeToken.otpCode}',
-                              textAlign: TextAlign.center,
-                              style: theme.textTheme.headlineMedium?.copyWith(
-                                color: semantics.safe,
+                            Container(
+                              padding: const EdgeInsetsDirectional.all(
+                                AppDimensions.spaceMd,
                               ),
-                            ),
-                            const SizedBox(height: AppDimensions.spaceXs),
-                            Text(
-                              l10n.pairingExpiresAt(
-                                _formatLocalTime(activeToken.expiresAt),
+                              decoration: BoxDecoration(
+                                color: semantics.warmInset,
+                                borderRadius: BorderRadius.circular(
+                                  AppDimensions.radiusMd,
+                                ),
+                                border: Border.all(color: semantics.cardBorder),
                               ),
-                              textAlign: TextAlign.center,
-                              style: theme.textTheme.bodySmall,
-                            ),
-                            const SizedBox(height: AppDimensions.spaceSm),
-                            Wrap(
-                              alignment: WrapAlignment.center,
-                              spacing: AppDimensions.spaceSm,
-                              runSpacing: AppDimensions.spaceSm,
-                              children: <Widget>[
-                                OutlinedButton.icon(
-                                  onPressed: () {
-                                    Clipboard.setData(
-                                      ClipboardData(text: activeToken.otpCode),
-                                    );
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(
-                                        content: Text(l10n.pairingOtpCopiedMsg),
+                              child: Column(
+                                children: <Widget>[
+                                  Center(
+                                    child: QrCodeBox(data: activeToken.qrPayload),
+                                  ),
+                                  const SizedBox(height: AppDimensions.spaceMd),
+                                  Text(
+                                    l10n.pairingOtpLabel,
+                                    style: theme.textTheme.labelMedium,
+                                  ),
+                                  const SizedBox(height: AppDimensions.spaceSm),
+                                  // Giant spaced 6-digit OTP boxes (LTR so digits read cleanly in order)
+                                  Directionality(
+                                    textDirection: TextDirection.ltr,
+                                    child: Wrap(
+                                      alignment: WrapAlignment.center,
+                                      spacing: AppDimensions.spaceSm,
+                                      runSpacing: AppDimensions.spaceSm,
+                                      children: activeToken.otpCode
+                                          .split('')
+                                          .map(
+                                            (digit) => Container(
+                                              width: 44,
+                                              height: 54,
+                                              alignment: Alignment.center,
+                                              decoration: BoxDecoration(
+                                                color: theme.colorScheme
+                                                    .surfaceContainerLowest,
+                                                borderRadius:
+                                                    BorderRadius.circular(
+                                                  AppDimensions.radiusSm,
+                                                ),
+                                                border: Border.all(
+                                                  color: semantics.safeBorder,
+                                                  width: AppDimensions
+                                                      .borderEmphasis,
+                                                ),
+                                              ),
+                                              child: Text(
+                                                digit,
+                                                style: theme
+                                                    .textTheme.headlineMedium
+                                                    ?.copyWith(
+                                                  color: semantics.safe,
+                                                ),
+                                              ),
+                                            ),
+                                          )
+                                          .toList(growable: false),
+                                    ),
+                                  ),
+                                  const SizedBox(height: AppDimensions.spaceSm),
+                                  Text(
+                                    l10n.pairingExpiresAt(
+                                      _formatLocalTime(activeToken.expiresAt),
+                                    ),
+                                    textAlign: TextAlign.center,
+                                    style: theme.textTheme.bodySmall,
+                                  ),
+                                  const SizedBox(height: AppDimensions.spaceMd),
+                                  Wrap(
+                                    alignment: WrapAlignment.center,
+                                    spacing: AppDimensions.spaceSm,
+                                    runSpacing: AppDimensions.spaceSm,
+                                    children: <Widget>[
+                                      OutlinedButton.icon(
+                                        onPressed: () {
+                                          Clipboard.setData(
+                                            ClipboardData(
+                                              text: activeToken.otpCode,
+                                            ),
+                                          );
+                                          ScaffoldMessenger.of(context)
+                                              .showSnackBar(
+                                            SnackBar(
+                                              content:
+                                                  Text(l10n.pairingOtpCopiedMsg),
+                                            ),
+                                          );
+                                        },
+                                        icon: const Icon(Icons.copy_rounded),
+                                        label: Text(l10n.pairingCopyOtpButton),
                                       ),
-                                    );
-                                  },
-                                  icon: const Icon(Icons.copy_rounded),
-                                  label: Text(l10n.pairingCopyOtpButton),
-                                ),
-                                OutlinedButton.icon(
-                                  onPressed: () {
-                                    Clipboard.setData(
-                                      ClipboardData(
-                                        text: activeToken.qrPayload,
+                                      OutlinedButton.icon(
+                                        onPressed: () {
+                                          Clipboard.setData(
+                                            ClipboardData(
+                                              text: activeToken.qrPayload,
+                                            ),
+                                          );
+                                          ScaffoldMessenger.of(context)
+                                              .showSnackBar(
+                                            SnackBar(
+                                              content:
+                                                  Text(l10n.pairingQrCopiedMsg),
+                                            ),
+                                          );
+                                        },
+                                        icon: const Icon(Icons.link_rounded),
+                                        label:
+                                            Text(l10n.pairingCopyQrLinkButton),
                                       ),
-                                    );
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(
-                                        content: Text(l10n.pairingQrCopiedMsg),
-                                      ),
-                                    );
-                                  },
-                                  icon: const Icon(Icons.link_rounded),
-                                  label: Text(l10n.pairingCopyQrLinkButton),
-                                ),
-                              ],
+                                    ],
+                                  ),
+                                ],
+                              ),
                             ),
                             const SizedBox(height: AppDimensions.spaceMd),
                           ],
@@ -357,21 +437,17 @@ class _PairingScreenState extends ConsumerState<PairingScreen> {
                   ),
                   const SizedBox(height: AppDimensions.spaceMd),
 
-                  // Caregiver Two-Phone Verification Form
+                  // Card 2: Caregiver Two-Phone Verification Form
                   Card(
                     child: Padding(
                       padding: AppDimensions.caregiverCardPadding,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: <Widget>[
-                          Text(
-                            l10n.pairingCaregiverVerifyTitle,
-                            style: theme.textTheme.titleLarge,
-                          ),
-                          const SizedBox(height: AppDimensions.spaceXs),
-                          Text(
-                            l10n.pairingTwoPhoneHint,
-                            style: theme.textTheme.bodySmall,
+                          TameniSectionHeader(
+                            icon: Icons.family_restroom_rounded,
+                            title: l10n.pairingCaregiverVerifyTitle,
+                            subtitle: l10n.pairingTwoPhoneHint,
                           ),
                           const SizedBox(height: AppDimensions.spaceMd),
                           TextField(
@@ -379,7 +455,7 @@ class _PairingScreenState extends ConsumerState<PairingScreen> {
                             controller: _nameController,
                             decoration: InputDecoration(
                               labelText: l10n.pairingCaregiverNameLabel,
-                              border: const OutlineInputBorder(),
+                              prefixIcon: const Icon(Icons.person_outline_rounded),
                             ),
                           ),
                           const SizedBox(height: AppDimensions.spaceMd),
@@ -390,7 +466,7 @@ class _PairingScreenState extends ConsumerState<PairingScreen> {
                             maxLength: AlarmConstants.pairingOtpLength,
                             decoration: InputDecoration(
                               labelText: l10n.pairingOtpInputLabel,
-                              border: const OutlineInputBorder(),
+                              prefixIcon: const Icon(Icons.pin_outlined),
                             ),
                           ),
                           Align(
@@ -416,7 +492,7 @@ class _PairingScreenState extends ConsumerState<PairingScreen> {
                               maxLength: 14,
                               decoration: InputDecoration(
                                 labelText: l10n.pairingOptionalElderNidLabel,
-                                border: const OutlineInputBorder(),
+                                prefixIcon: const Icon(Icons.badge_outlined),
                               ),
                             ),
                             const SizedBox(height: AppDimensions.spaceSm),
@@ -425,7 +501,7 @@ class _PairingScreenState extends ConsumerState<PairingScreen> {
                               controller: _qrPasteController,
                               decoration: InputDecoration(
                                 labelText: l10n.pairingOptionalQrPasteLabel,
-                                border: const OutlineInputBorder(),
+                                prefixIcon: const Icon(Icons.qr_code_scanner_rounded),
                                 suffixIcon: IconButton(
                                   tooltip: l10n.pairingPasteClipboardTooltip,
                                   onPressed: () async {
@@ -444,10 +520,24 @@ class _PairingScreenState extends ConsumerState<PairingScreen> {
                           ],
                           if (_errorMessage != null) ...<Widget>[
                             const SizedBox(height: AppDimensions.spaceSm),
-                            Text(
-                              _errorMessage!,
-                              style: theme.textTheme.bodyMedium?.copyWith(
-                                color: semantics.emergency,
+                            Container(
+                              padding: const EdgeInsetsDirectional.all(
+                                AppDimensions.spaceSm,
+                              ),
+                              decoration: BoxDecoration(
+                                color: semantics.emergencyContainer,
+                                borderRadius: BorderRadius.circular(
+                                  AppDimensions.statusBadgeRadius,
+                                ),
+                                border: Border.all(
+                                  color: semantics.emergencyBorder,
+                                ),
+                              ),
+                              child: Text(
+                                _errorMessage!,
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  color: semantics.emergencyTextDark,
+                                ),
                               ),
                             ),
                           ],
@@ -460,8 +550,9 @@ class _PairingScreenState extends ConsumerState<PairingScreen> {
                                 AppDimensions.elderMinTouchTarget,
                               ),
                             ),
-                            onPressed:
-                                _isVerifying ? null : () => _handleVerifyOtp(l10n),
+                            onPressed: _isVerifying
+                                ? null
+                                : () => _handleVerifyOtp(l10n),
                             icon: _isVerifying
                                 ? const SizedBox(
                                     width: 20,
@@ -479,16 +570,16 @@ class _PairingScreenState extends ConsumerState<PairingScreen> {
                   ),
                   const SizedBox(height: AppDimensions.spaceMd),
 
-                  // Mode Switch Section
+                  // Card 3: Mode Switch Section
                   Card(
                     child: Padding(
                       padding: AppDimensions.caregiverCardPadding,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: <Widget>[
-                          Text(
-                            l10n.modeSwitchSectionTitle,
-                            style: theme.textTheme.titleLarge,
+                          TameniSectionHeader(
+                            icon: Icons.swap_horiz_rounded,
+                            title: l10n.modeSwitchSectionTitle,
                           ),
                           const SizedBox(height: AppDimensions.spaceMd),
                           if (state.appMode == AppMode.elder)

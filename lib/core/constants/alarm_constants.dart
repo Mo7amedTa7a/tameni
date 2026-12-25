@@ -43,7 +43,7 @@ abstract final class AlarmConstants {
   static const int stage3AlarmId = 1003;
   static const int emergencyAlarmId = 1004;
 
-  /// Android notification channel identifiers.
-  static const String gentleAlarmChannelId = 'tameni_gentle_checkin_channel';
-  static const String urgentAlarmChannelId = 'tameni_urgent_escalation_channel';
+  /// Android notification channel identifiers (v2 with USAGE_ALARM audio attributes).
+  static const String gentleAlarmChannelId = 'tameni_gentle_alarm_v2';
+  static const String urgentAlarmChannelId = 'tameni_urgent_alarm_v2';
 }

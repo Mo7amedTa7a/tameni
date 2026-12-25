@@ -58,6 +58,7 @@ class NativeExactAlarmScheduler implements ExactAlarmScheduler {
 
       await _notifications.initialize(settings: initSettings);
       if (_isAndroid) {
+        await _createAlarmNotificationChannels();
         await initializeAndroidAlarmManager();
       }
       _initialized = true;
@@ -148,6 +149,47 @@ class NativeExactAlarmScheduler implements ExactAlarmScheduler {
     );
   }
 
+  Future<void> _createAlarmNotificationChannels() async {
+    try {
+      final android = _notifications.resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin>();
+      if (android == null) return;
+
+      await android.createNotificationChannel(
+        AndroidNotificationChannel(
+          AlarmConstants.gentleAlarmChannelId,
+          'منبه الاطمئنان اليومي',
+          description: 'رنين منبه طمّني اليومي عبر قناة المنبهات (Alarm)',
+          importance: Importance.max,
+          playSound: true,
+          enableVibration: true,
+          audioAttributesUsage: AudioAttributesUsage.alarm,
+          vibrationPattern: Int64List.fromList(<int>[0, 450, 650, 450, 1100]),
+        ),
+      );
+      await android.createNotificationChannel(
+        AndroidNotificationChannel(
+          AlarmConstants.urgentAlarmChannelId,
+          'منبه الطوارئ والتصعيد العاجل',
+          description: 'رنين قوي ومستمر عند التأخر عن تأكيد الاطمئنان أو استغاثة SOS',
+          importance: Importance.max,
+          playSound: true,
+          enableVibration: true,
+          audioAttributesUsage: AudioAttributesUsage.alarm,
+          vibrationPattern:
+              Int64List.fromList(<int>[0, 700, 300, 700, 300, 700, 500]),
+        ),
+      );
+    } catch (error, stackTrace) {
+      AppLogger.error(
+        _logTag,
+        'Failed creating Android alarm notification channels',
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+  }
+
   Future<void> _scheduleStage({
     required int alarmId,
     required DateTime whenUtc,
@@ -162,21 +204,27 @@ class NativeExactAlarmScheduler implements ExactAlarmScheduler {
 
     try {
       final tzScheduled = tz.TZDateTime.from(effectiveUtc, tz.UTC);
+      // Android Notification.FLAG_INSISTENT (4) loops the ringtone continuously like an alarm clock.
+      final insistentFlag = Int32List.fromList(<int>[4]);
       final details = NotificationDetails(
         android: AndroidNotificationDetails(
           isUrgent
               ? AlarmConstants.urgentAlarmChannelId
               : AlarmConstants.gentleAlarmChannelId,
-          title,
+          isUrgent ? 'منبه الطوارئ والتصعيد العاجل' : 'منبه الاطمئنان اليومي',
           importance: Importance.max,
           priority: Priority.max,
           category: AndroidNotificationCategory.alarm,
+          audioAttributesUsage: AudioAttributesUsage.alarm,
+          playSound: true,
+          enableVibration: true,
           fullScreenIntent: true,
           ongoing: isUrgent,
           autoCancel: !isUrgent,
+          additionalFlags: insistentFlag,
           vibrationPattern: isUrgent
-              ? Int64List.fromList(<int>[0, 700, 350, 700, 350, 700])
-              : null,
+              ? Int64List.fromList(<int>[0, 700, 300, 700, 300, 700])
+              : Int64List.fromList(<int>[0, 450, 650, 450]),
         ),
         iOS: const DarwinNotificationDetails(
           presentAlert: true,

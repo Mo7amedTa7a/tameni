@@ -5,6 +5,8 @@ import 'package:tameni/core/constants/storage_keys.dart';
 import 'package:tameni/core/theme/app_dimensions.dart';
 import 'package:tameni/core/theme/app_theme.dart';
 import 'package:tameni/core/utils/core_providers.dart';
+import 'package:tameni/features/alarm_engine/data/services/native_alarm_feedback_service.dart';
+import 'package:tameni/features/alarm_engine/domain/services/alarm_feedback_service.dart';
 import 'package:tameni/features/alarm_engine/presentation/providers/alarm_engine_providers.dart';
 import 'package:tameni/l10n/app_localizations.dart';
 
@@ -19,6 +21,19 @@ class OnboardingGuideScreen extends ConsumerStatefulWidget {
 
 class _OnboardingGuideScreenState extends ConsumerState<OnboardingGuideScreen> {
   int _stepIndex = 0;
+  AlarmFeedbackService? _feedbackService;
+
+  @override
+  void initState() {
+    super.initState();
+    _feedbackService = ref.read(alarmFeedbackServiceProvider);
+  }
+
+  @override
+  void dispose() {
+    _feedbackService?.stopAlarm();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -97,9 +112,13 @@ class _OnboardingGuideScreenState extends ConsumerState<OnboardingGuideScreen> {
                         OutlinedButton.icon(
                           onPressed: () async {
                             HapticFeedback.selectionClick().ignore();
-                            await ref
-                                .read(alarmFeedbackServiceProvider)
-                                .playGentleAlarm();
+                            final feedback =
+                                ref.read(alarmFeedbackServiceProvider);
+                            if (feedback is NativeAlarmFeedbackService) {
+                              await feedback.playAlarmTestPreview();
+                            } else {
+                              await feedback.playGentleAlarm();
+                            }
                           },
                           icon: const Icon(Icons.volume_up_rounded),
                           label: Text(l10n.onboardingTestSoundButton),

@@ -25,6 +25,34 @@ class MainActivity : FlutterFragmentActivity() {
                         pendingAction = null
                         result.success(action)
                     }
+                    "playGentleAlarm" -> {
+                        val maxDurationMs =
+                            (call.argument<Number>("maxDurationMs")?.toLong()) ?: 0L
+                        AlarmSoundPlayer.playAlarm(
+                            context = this,
+                            urgent = false,
+                            maxDurationMs = maxDurationMs
+                        )
+                        result.success(true)
+                    }
+                    "playUrgentAlarm" -> {
+                        val maxDurationMs =
+                            (call.argument<Number>("maxDurationMs")?.toLong()) ?: 0L
+                        AlarmSoundPlayer.playAlarm(
+                            context = this,
+                            urgent = true,
+                            maxDurationMs = maxDurationMs
+                        )
+                        result.success(true)
+                    }
+                    "stopAlarm" -> {
+                        AlarmSoundPlayer.stopAlarm(this)
+                        result.success(true)
+                    }
+                    "playConfirmationChime" -> {
+                        AlarmSoundPlayer.playConfirmationChime(this)
+                        result.success(true)
+                    }
                     "setSosLockNotificationEnabled" -> {
                         val enabled = call.argument<Boolean>("enabled") ?: false
                         val serviceIntent = Intent(this, SosLockNotificationService::class.java)
@@ -55,6 +83,13 @@ class MainActivity : FlutterFragmentActivity() {
         val action = extractAllowedAction(intent) ?: return
         pendingAction = action
         safetyChannel?.invokeMethod("onNativeAction", action)
+    }
+
+    override fun onDestroy() {
+        if (isFinishing) {
+            AlarmSoundPlayer.stopAlarm(this)
+        }
+        super.onDestroy()
     }
 
     private fun extractAllowedAction(intent: Intent?): String? {
