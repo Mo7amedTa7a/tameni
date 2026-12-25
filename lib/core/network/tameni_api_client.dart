@@ -57,6 +57,28 @@ class RemoteVerifiedCaregiver {
   final String token;
 }
 
+class ServerPingResponse {
+  const ServerPingResponse({required this.serverTimeUtc});
+
+  final DateTime serverTimeUtc;
+}
+
+class RemoteAppInfo {
+  const RemoteAppInfo({
+    required this.maintenanceMode,
+    required this.maintenanceMessage,
+    required this.minSupportedVersion,
+    required this.latestAppVersion,
+    required this.serverTimeUtc,
+  });
+
+  final bool maintenanceMode;
+  final String maintenanceMessage;
+  final String minSupportedVersion;
+  final String latestAppVersion;
+  final DateTime serverTimeUtc;
+}
+
 /// HTTPS-enforced REST client for Tameni Node.js (Express) backend sync.
 class TameniApiClient {
   TameniApiClient({
@@ -131,7 +153,8 @@ class TameniApiClient {
         return null;
       }
 
-      final decoded = jsonDecode(response.body) as Map<String, dynamic>;
+      final decoded = jsonDecode(utf8.decode(response.bodyBytes))
+          as Map<String, dynamic>;
       final elderId = decoded['elderId'] as String?;
       final token = decoded['token'] as String?;
       if (elderId == null || token == null) {
@@ -181,7 +204,8 @@ class TameniApiClient {
         return const <String>[];
       }
 
-      final decoded = jsonDecode(response.body) as Map<String, dynamic>;
+      final decoded = jsonDecode(utf8.decode(response.bodyBytes))
+          as Map<String, dynamic>;
       final synced = decoded['syncedCycleIds'] as List<dynamic>? ?? const [];
       return synced.whereType<String>().toList(growable: false);
     } catch (error, stackTrace) {
@@ -250,7 +274,8 @@ class TameniApiClient {
         return null;
       }
 
-      final decoded = jsonDecode(response.body) as Map<String, dynamic>;
+      final decoded = jsonDecode(utf8.decode(response.bodyBytes))
+          as Map<String, dynamic>;
       return RemotePairingTokenResponse(
         elderId: decoded['elderId'] as String,
         otpCode: decoded['otpCode'] as String,
@@ -297,7 +322,8 @@ class TameniApiClient {
         return (session: null, statusCode: response.statusCode);
       }
 
-      final decoded = jsonDecode(response.body) as Map<String, dynamic>;
+      final decoded = jsonDecode(utf8.decode(response.bodyBytes))
+          as Map<String, dynamic>;
       return (
         session: RemoteVerifiedCaregiver(
           caregiverId: decoded['caregiverId'] as String,
@@ -483,6 +509,107 @@ class TameniApiClient {
       AppLogger.error(
         _logTag,
         'Failed to register caregiver FCM token',
+        error: error,
+        stackTrace: stackTrace,
+      );
+      return false;
+    }
+  }
+
+  Future<ServerPingResponse?> fetchServerPing() async {
+    if (!isConfigured) return null;
+
+    try {
+      final response = await _httpClient
+          .get(Uri.parse('$_baseUrl/ping'))
+          .timeout(ApiConstants.httpTimeout);
+
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        return null;
+      }
+
+      final decoded = jsonDecode(utf8.decode(response.bodyBytes))
+          as Map<String, dynamic>;
+      final rawTime = decoded['serverTimeUtc'] as String?;
+      if (rawTime == null || rawTime.isEmpty) {
+        return null;
+      }
+      return ServerPingResponse(
+        serverTimeUtc: DateTime.parse(rawTime).toUtc(),
+      );
+    } catch (error, stackTrace) {
+      AppLogger.error(
+        _logTag,
+        'Failed to fetch server ping for clock drift check',
+        error: error,
+        stackTrace: stackTrace,
+      );
+      return null;
+    }
+  }
+
+  Future<RemoteAppInfo?> fetchAppInfo() async {
+    if (!isConfigured) return null;
+
+    try {
+      final response = await _httpClient
+          .get(Uri.parse('$_baseUrl/app-info'))
+          .timeout(ApiConstants.httpTimeout);
+
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        return null;
+      }
+
+      final decoded = jsonDecode(utf8.decode(response.bodyBytes))
+          as Map<String, dynamic>;
+      final rawTime = decoded['serverTimeUtc'] as String?;
+      return RemoteAppInfo(
+        maintenanceMode: decoded['maintenanceMode'] == true,
+        maintenanceMessage:
+            (decoded['maintenanceMessage'] as String? ?? '').trim(),
+        minSupportedVersion:
+            (decoded['minSupportedVersion'] as String? ?? '1.0.0').trim(),
+        latestAppVersion:
+            (decoded['latestAppVersion'] as String? ?? '1.0.0').trim(),
+        serverTimeUtc: rawTime != null
+            ? DateTime.parse(rawTime).toUtc()
+            : DateTime.now().toUtc(),
+      );
+    } catch (error, stackTrace) {
+      AppLogger.error(
+        _logTag,
+        'Failed to fetch remote app info',
+        error: error,
+        stackTrace: stackTrace,
+      );
+      return null;
+    }
+  }
+
+  Future<bool> syncRemoteBiometricLock({
+    required String elderId,
+    required String caregiverToken,
+    required bool enabled,
+  }) async {
+    if (!isConfigured) return false;
+
+    try {
+      final response = await _httpClient
+          .put(
+            Uri.parse('$_baseUrl/elders/$elderId/security/biometric'),
+            headers: <String, String>{
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer $caregiverToken',
+            },
+            body: jsonEncode(<String, dynamic>{'enabled': enabled}),
+          )
+          .timeout(ApiConstants.httpTimeout);
+
+      return response.statusCode >= 200 && response.statusCode < 300;
+    } catch (error, stackTrace) {
+      AppLogger.error(
+        _logTag,
+        'Failed to sync biometric lock setting with backend',
         error: error,
         stackTrace: stackTrace,
       );

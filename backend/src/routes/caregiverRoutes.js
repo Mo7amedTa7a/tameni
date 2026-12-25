@@ -57,6 +57,7 @@ router.get(
       deviceName: elder.deviceName,
       schedule: elder.schedule,
       locationConsentEnabled: elder.locationConsentEnabled,
+      biometricLockEnabled: Boolean(elder.biometricLockEnabled),
       latestHeartbeat: elder.latestHeartbeat,
       recentCycles,
       recentAlerts,
@@ -212,6 +213,44 @@ router.put(
 
     return res.status(200).json({
       locationConsentEnabled: elder.locationConsentEnabled,
+    });
+  })
+);
+
+router.put(
+  '/elders/:elderId/security/biometric',
+  ...caregiverGuard,
+  asyncHandler(async (req, res) => {
+    if (typeof req.body?.enabled !== 'boolean') {
+      return res.status(400).json({
+        error: 'INVALID_BIOMETRIC_FLAG',
+        message: 'enabled boolean is required.',
+      });
+    }
+
+    const elder = await Elder.findOne({ elderId: req.params.elderId });
+    if (!elder) {
+      return res.status(404).json({
+        error: 'ELDER_NOT_FOUND',
+        message: 'Elder record not found.',
+      });
+    }
+
+    const now = new Date();
+    elder.biometricLockEnabled = req.body.enabled;
+    await elder.save();
+
+    await SecurityAuditLog.create({
+      elderId: elder.elderId,
+      action: 'BIOMETRIC_LOCK_UPDATED',
+      actorId: req.auth.sub,
+      actorRole: 'caregiver',
+      summary: `Caregiver biometric lock set to ${req.body.enabled}.`,
+      timestamp: now,
+    });
+
+    return res.status(200).json({
+      biometricLockEnabled: elder.biometricLockEnabled,
     });
   })
 );

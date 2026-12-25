@@ -114,5 +114,26 @@
   "caregiverContactTelegramLabel": "Telegram @username for free voice call (optional)",
   "caregiverInvalidTelegramError": "Enter a valid Telegram @username or leave blank.",
   "caregiverFcmReadyBadge": "Firebase Push: Active",
-  "caregiverFcmPendingSetupBadge": "Firebase Push: Awaiting config"
+  "caregiverFcmPendingSetupBadge": "Firebase Push: Awaiting config",
+
+  "appGateClockWarningTitle": "Device Clock Is Out of Sync",
+  "appGateClockWarningBody": "Detected a {minutes}-minute difference between your phone clock and server time. Enable Automatic Date & Time in system settings so alarms ring on schedule.",
+  "appGateRecheckButton": "Recheck Now",
+  "appGateContinueAnywayButton": "Continue Anyway",
+  "appGateMaintenanceTitle": "Scheduled Maintenance in Progress",
+  "appGateMaintenanceDefaultBody": "Tameni cloud services are undergoing brief maintenance. Local offline check-in alarms remain available.",
+  "appGateUpdateRequiredTitle": "App Update Required",
+  "appGateUpdateRequiredBody": "Your app version is below the minimum supported version ({minVersion}). Please update to {latestVersion} for reliable sync and alerts.",
+  "appGateContinueOfflineButton": "Continue Offline",
+  "appGateBiometricTitle": "Caregiver Dashboard Protected",
+  "appGateBiometricBody": "Verify with Fingerprint or Face ID to protect alarm schedules and emergency contacts.",
+  "appGateBiometricReason": "Authenticate to open Tameni Caregiver Dashboard",
+  "appGateBiometricUnlockButton": "Unlock with Biometrics",
+  "appGateBiometricFailedMsg": "Authentication was not verified. Please try again.",
+  "caregiverBiometricTitle": "Biometric Protection (Caregiver Mode)",
+  "caregiverBiometricRule": "Protects schedules and emergency contacts with Fingerprint or Face ID while keeping Elder Mode immediately accessible.",
+  "caregiverBiometricSwitchLabel": "Enable Biometric Lock",
+  "caregiverBiometricUnavailableNote": "Biometric authentication is not available or enrolled on this device.",
+  "caregiverBiometricEnabledMsg": "Caregiver biometric lock enabled",
+  "caregiverBiometricDisabledMsg": "Caregiver biometric lock disabled"
 }

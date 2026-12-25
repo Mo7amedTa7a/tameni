@@ -392,4 +392,76 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get caregiverFcmPendingSetupBadge =>
       'إشعارات Firebase: بانتظار ملف الإعداد';
+
+  @override
+  String get appGateClockWarningTitle => 'توقيت الهاتف غير مضبوط بدقة';
+
+  @override
+  String appGateClockWarningBody(int minutes) {
+    return 'تم رصد فرق قدره $minutes دقيقة بين ساعة هاتفك والتوقيت الصحيح. يرجى تفعيل «التاريخ والوقت التلقائي» من إعدادات الهاتف لضمان رنين منبه الاطمئنان في موعده الدقيق.';
+  }
+
+  @override
+  String get appGateRecheckButton => 'إعادة الفحص الآن';
+
+  @override
+  String get appGateContinueAnywayButton => 'المتابعة الآن';
+
+  @override
+  String get appGateMaintenanceTitle => 'الخدمة في صيانة دورية مؤقتة';
+
+  @override
+  String get appGateMaintenanceDefaultBody =>
+      'نعمل حالياً على تحسين خدمة طمّني. يمكنك الاستمرار في استخدام منبه الاطمئنان المحلي بدون إنترنت.';
+
+  @override
+  String get appGateUpdateRequiredTitle => 'يرجى تحديث تطبيق طمّني';
+
+  @override
+  String appGateUpdateRequiredBody(String minVersion, String latestVersion) {
+    return 'إصدارك الحالي قديم مقارنة بالحد الأدنى المطلوب ($minVersion). يرجى التحديث إلى الإصدار $latestVersion لضمان استمرار المزامنة والتنبيهات.';
+  }
+
+  @override
+  String get appGateContinueOfflineButton => 'المتابعة للوضع المحلي';
+
+  @override
+  String get appGateBiometricTitle => 'لوحة المتابع محمية بالبصمة';
+
+  @override
+  String get appGateBiometricBody =>
+      'لضمان عدم تعديل المواعيد أو جهات الطوارئ بالخطأ، يرجى تأكيد هويتك بالبصمة أو الوجه للمتابعة.';
+
+  @override
+  String get appGateBiometricReason =>
+      'تأكيد الهوية لفتح لوحة المتابع في تطبيق طمّني';
+
+  @override
+  String get appGateBiometricUnlockButton => 'فتح بالبصمة / Face ID';
+
+  @override
+  String get appGateBiometricFailedMsg =>
+      'لم يتم التحقق من الهوية. حاول مرة أخرى.';
+
+  @override
+  String get caregiverBiometricTitle => 'القفل البيومتري للوحة المتابع';
+
+  @override
+  String get caregiverBiometricRule =>
+      'يحمي إعدادات المواعيد وجهات الطوارئ بالبصمة أو Face ID، بينما يظل وضع كبير السن مفتوحاً فوراً للطوارئ.';
+
+  @override
+  String get caregiverBiometricSwitchLabel => 'تفعيل القفل بالبصمة / Face ID';
+
+  @override
+  String get caregiverBiometricUnavailableNote =>
+      'المصادقة الحيوية غير مفعّلة أو غير مدعومة على هذا الجهاز حالياً.';
+
+  @override
+  String get caregiverBiometricEnabledMsg =>
+      'تم تفعيل القفل البيومتري للوحة المتابع';
+
+  @override
+  String get caregiverBiometricDisabledMsg =>
+      'تم إيقاف القفل البيومتري للوحة المتابع';
 }

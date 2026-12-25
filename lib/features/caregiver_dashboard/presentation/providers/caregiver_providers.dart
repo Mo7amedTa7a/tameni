@@ -7,6 +7,7 @@ import 'package:tameni/core/utils/core_providers.dart';
 import 'package:tameni/features/alarm_engine/data/models/alarm_schedule_config_model.dart';
 import 'package:tameni/features/alarm_engine/domain/entities/alarm_schedule_config.dart';
 import 'package:tameni/features/alarm_engine/presentation/providers/alarm_engine_providers.dart';
+import 'package:tameni/features/app_gate/presentation/providers/app_gate_providers.dart';
 import 'package:tameni/features/caregiver_dashboard/data/datasources/caregiver_local_data_source.dart';
 import 'package:tameni/features/caregiver_dashboard/data/models/emergency_contact_model.dart';
 import 'package:tameni/features/caregiver_dashboard/data/repositories/caregiver_repository_impl.dart';
@@ -207,6 +208,19 @@ class CaregiverDashboardController
           now: now,
         );
     unawaited(_pushLocationConsentRemote(enabled));
+    ref.invalidateSelf();
+  }
+
+  Future<void> setBiometricLock(bool enabled) async {
+    final session =
+        ref.read(pairingControllerProvider).valueOrNull?.pairedSession;
+    final now = ref.read(clockProvider)();
+    await ref.read(caregiverRepositoryProvider).recordBiometricLockAudit(
+          session: session,
+          enabled: enabled,
+          now: now,
+        );
+    await ref.read(appGateProvider.notifier).setBiometricLockEnabled(enabled);
     ref.invalidateSelf();
   }
 

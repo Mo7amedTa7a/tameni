@@ -643,4 +643,85 @@ describe('Tameni Express + MongoDB Security & Sync API', () => {
       }
     }
   });
+
+  it('serves /api/v1/ping, /api/v1/app-info, and RBAC-guarded caregiver biometric lock sync', async () => {
+    const prevMaint = process.env.MAINTENANCE_MODE;
+    const prevMsg = process.env.MAINTENANCE_MESSAGE;
+    const prevMinVer = process.env.MIN_SUPPORTED_VERSION;
+
+    try {
+      // 1. Ping returns accurate UTC timestamp
+      const pingRes = await request(app).get('/api/v1/ping');
+      assert.equal(pingRes.status, 200);
+      assert.equal(pingRes.body.status, 'ok');
+      assert.equal(typeof pingRes.body.epochMs, 'number');
+      assert.ok(!Number.isNaN(Date.parse(pingRes.body.serverTimeUtc)));
+
+      // 2. App-info reflects maintenance & version settings
+      process.env.MAINTENANCE_MODE = 'true';
+      process.env.MAINTENANCE_MESSAGE = 'صيانة دورية قصيرة';
+      process.env.MIN_SUPPORTED_VERSION = '2.0.0';
+
+      const infoRes = await request(app).get('/api/v1/app-info');
+      assert.equal(infoRes.status, 200);
+      assert.equal(infoRes.body.maintenanceMode, true);
+      assert.equal(infoRes.body.maintenanceMessage, 'صيانة دورية قصيرة');
+      assert.equal(infoRes.body.minSupportedVersion, '2.0.0');
+
+      // 3. Biometric lock sync requires verified caregiver (RBAC) + logs audit
+      const regRes = await request(app)
+        .post('/api/v1/auth/elder/register')
+        .send({ deviceName: 'هاتف الوالد' });
+      const { elderId, token: elderToken } = regRes.body;
+
+      const otpRes = await request(app)
+        .post('/api/v1/pairing/tokens')
+        .set('Authorization', `Bearer ${elderToken}`);
+      const pairRes = await request(app).post('/api/v1/pairing/verify').send({
+        elderId,
+        otpCode: otpRes.body.otpCode,
+        caregiverName: 'عمر',
+      });
+      const caregiverToken = pairRes.body.token;
+
+      const forbiddenBio = await request(app)
+        .put(`/api/v1/elders/${elderId}/security/biometric`)
+        .set('Authorization', `Bearer ${elderToken}`)
+        .send({ enabled: true });
+      assert.equal(forbiddenBio.status, 403);
+
+      const invalidBio = await request(app)
+        .put(`/api/v1/elders/${elderId}/security/biometric`)
+        .set('Authorization', `Bearer ${caregiverToken}`)
+        .send({ enabled: 'yes' });
+      assert.equal(invalidBio.status, 400);
+
+      const bioRes = await request(app)
+        .put(`/api/v1/elders/${elderId}/security/biometric`)
+        .set('Authorization', `Bearer ${caregiverToken}`)
+        .send({ enabled: true });
+      assert.equal(bioRes.status, 200);
+      assert.equal(bioRes.body.biometricLockEnabled, true);
+
+      const dashRes = await request(app)
+        .get(`/api/v1/elders/${elderId}/dashboard`)
+        .set('Authorization', `Bearer ${caregiverToken}`);
+      assert.equal(dashRes.status, 200);
+      assert.equal(dashRes.body.biometricLockEnabled, true);
+
+      const auditRes = await request(app)
+        .get(`/api/v1/elders/${elderId}/audit-logs`)
+        .set('Authorization', `Bearer ${caregiverToken}`);
+      assert.ok(
+        auditRes.body.logs.some((l) => l.action === 'BIOMETRIC_LOCK_UPDATED')
+      );
+    } finally {
+      if (prevMaint === undefined) delete process.env.MAINTENANCE_MODE;
+      else process.env.MAINTENANCE_MODE = prevMaint;
+      if (prevMsg === undefined) delete process.env.MAINTENANCE_MESSAGE;
+      else process.env.MAINTENANCE_MESSAGE = prevMsg;
+      if (prevMinVer === undefined) delete process.env.MIN_SUPPORTED_VERSION;
+      else process.env.MIN_SUPPORTED_VERSION = prevMinVer;
+    }
+  });
 });

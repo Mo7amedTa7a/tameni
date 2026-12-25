@@ -757,6 +757,126 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'إشعارات Firebase: بانتظار ملف الإعداد'**
   String get caregiverFcmPendingSetupBadge;
+
+  /// No description provided for @appGateClockWarningTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'توقيت الهاتف غير مضبوط بدقة'**
+  String get appGateClockWarningTitle;
+
+  /// No description provided for @appGateClockWarningBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم رصد فرق قدره {minutes} دقيقة بين ساعة هاتفك والتوقيت الصحيح. يرجى تفعيل «التاريخ والوقت التلقائي» من إعدادات الهاتف لضمان رنين منبه الاطمئنان في موعده الدقيق.'**
+  String appGateClockWarningBody(int minutes);
+
+  /// No description provided for @appGateRecheckButton.
+  ///
+  /// In ar, this message translates to:
+  /// **'إعادة الفحص الآن'**
+  String get appGateRecheckButton;
+
+  /// No description provided for @appGateContinueAnywayButton.
+  ///
+  /// In ar, this message translates to:
+  /// **'المتابعة الآن'**
+  String get appGateContinueAnywayButton;
+
+  /// No description provided for @appGateMaintenanceTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'الخدمة في صيانة دورية مؤقتة'**
+  String get appGateMaintenanceTitle;
+
+  /// No description provided for @appGateMaintenanceDefaultBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'نعمل حالياً على تحسين خدمة طمّني. يمكنك الاستمرار في استخدام منبه الاطمئنان المحلي بدون إنترنت.'**
+  String get appGateMaintenanceDefaultBody;
+
+  /// No description provided for @appGateUpdateRequiredTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'يرجى تحديث تطبيق طمّني'**
+  String get appGateUpdateRequiredTitle;
+
+  /// No description provided for @appGateUpdateRequiredBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'إصدارك الحالي قديم مقارنة بالحد الأدنى المطلوب ({minVersion}). يرجى التحديث إلى الإصدار {latestVersion} لضمان استمرار المزامنة والتنبيهات.'**
+  String appGateUpdateRequiredBody(String minVersion, String latestVersion);
+
+  /// No description provided for @appGateContinueOfflineButton.
+  ///
+  /// In ar, this message translates to:
+  /// **'المتابعة للوضع المحلي'**
+  String get appGateContinueOfflineButton;
+
+  /// No description provided for @appGateBiometricTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'لوحة المتابع محمية بالبصمة'**
+  String get appGateBiometricTitle;
+
+  /// No description provided for @appGateBiometricBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'لضمان عدم تعديل المواعيد أو جهات الطوارئ بالخطأ، يرجى تأكيد هويتك بالبصمة أو الوجه للمتابعة.'**
+  String get appGateBiometricBody;
+
+  /// No description provided for @appGateBiometricReason.
+  ///
+  /// In ar, this message translates to:
+  /// **'تأكيد الهوية لفتح لوحة المتابع في تطبيق طمّني'**
+  String get appGateBiometricReason;
+
+  /// No description provided for @appGateBiometricUnlockButton.
+  ///
+  /// In ar, this message translates to:
+  /// **'فتح بالبصمة / Face ID'**
+  String get appGateBiometricUnlockButton;
+
+  /// No description provided for @appGateBiometricFailedMsg.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم يتم التحقق من الهوية. حاول مرة أخرى.'**
+  String get appGateBiometricFailedMsg;
+
+  /// No description provided for @caregiverBiometricTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'القفل البيومتري للوحة المتابع'**
+  String get caregiverBiometricTitle;
+
+  /// No description provided for @caregiverBiometricRule.
+  ///
+  /// In ar, this message translates to:
+  /// **'يحمي إعدادات المواعيد وجهات الطوارئ بالبصمة أو Face ID، بينما يظل وضع كبير السن مفتوحاً فوراً للطوارئ.'**
+  String get caregiverBiometricRule;
+
+  /// No description provided for @caregiverBiometricSwitchLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'تفعيل القفل بالبصمة / Face ID'**
+  String get caregiverBiometricSwitchLabel;
+
+  /// No description provided for @caregiverBiometricUnavailableNote.
+  ///
+  /// In ar, this message translates to:
+  /// **'المصادقة الحيوية غير مفعّلة أو غير مدعومة على هذا الجهاز حالياً.'**
+  String get caregiverBiometricUnavailableNote;
+
+  /// No description provided for @caregiverBiometricEnabledMsg.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم تفعيل القفل البيومتري للوحة المتابع'**
+  String get caregiverBiometricEnabledMsg;
+
+  /// No description provided for @caregiverBiometricDisabledMsg.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم إيقاف القفل البيومتري للوحة المتابع'**
+  String get caregiverBiometricDisabledMsg;
 }
 
 class _AppLocalizationsDelegate

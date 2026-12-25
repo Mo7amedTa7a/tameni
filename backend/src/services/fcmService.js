@@ -1,6 +1,7 @@
 const fs = require('fs');
 const path = require('path');
-const admin = require('firebase-admin');
+const { cert, getApps, initializeApp } = require('firebase-admin/app');
+const { getMessaging } = require('firebase-admin/messaging');
 const { getEnv } = require('../config/env');
 const Caregiver = require('../models/Caregiver');
 
@@ -43,7 +44,7 @@ function resolveServiceAccount() {
 }
 
 function ensureFirebaseAdminInitialized() {
-  if (admin.apps.length > 0) {
+  if (getApps().length > 0) {
     return true;
   }
   const serviceAccount = resolveServiceAccount();
@@ -51,8 +52,8 @@ function ensureFirebaseAdminInitialized() {
     return false;
   }
   try {
-    admin.initializeApp({
-      credential: admin.credential.cert(serviceAccount),
+    initializeApp({
+      credential: cert(serviceAccount),
     });
     return true;
   } catch (err) {
@@ -62,7 +63,7 @@ function ensureFirebaseAdminInitialized() {
 }
 
 function isFcmConfigured() {
-  if (admin.apps.length > 0) {
+  if (getApps().length > 0) {
     return true;
   }
   return resolveServiceAccount() !== null;
@@ -100,7 +101,7 @@ async function sendFcmToPairedCaregivers({
 
   const messaging =
     messagingImpl ||
-    (ensureFirebaseAdminInitialized() ? admin.messaging() : null);
+    (ensureFirebaseAdminInitialized() ? getMessaging() : null);
   const now = new Date();
 
   if (!messaging) {

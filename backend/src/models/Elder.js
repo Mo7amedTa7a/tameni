@@ -42,6 +42,7 @@ const elderSchema = new mongoose.Schema(
     deviceName: { type: String, required: true, default: 'Elder Device' },
     schedule: { type: scheduleSchema, default: () => ({}) },
     locationConsentEnabled: { type: Boolean, required: true, default: false },
+    biometricLockEnabled: { type: Boolean, required: true, default: false },
     latestHeartbeat: { type: heartbeatSchema, default: null },
     lastEmergencyAlertAt: { type: Date, default: null },
   },

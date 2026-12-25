@@ -14,6 +14,9 @@ function errorHandler(err, req, res, _next) {
   }
 
   const statusCode = err && err.statusCode ? err.statusCode : 500;
+  if (statusCode >= 500) {
+    console.error('Unhandled backend error:', err);
+  }
   return res.status(statusCode).json({
     error: (err && err.code) || 'INTERNAL_SERVER_ERROR',
     message:

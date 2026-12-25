@@ -15,6 +15,12 @@ abstract final class ApiConstants {
   /// Network timeout for sync and heartbeat requests.
   static const Duration httpTimeout = Duration(seconds: 10);
 
+  /// Current semantic app version compared against server `minSupportedVersion`.
+  static const String appVersion = '1.0.0';
+
+  /// Maximum acceptable local-clock drift before displaying a warning.
+  static const Duration maxAllowedClockDrift = Duration(minutes: 2);
+
   /// Optional Firebase options supplied via `--dart-define` (especially for Web).
   static const String firebaseApiKey = String.fromEnvironment(
     'TAMENI_FIREBASE_API_KEY',

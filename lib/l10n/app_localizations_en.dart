@@ -392,4 +392,75 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get caregiverFcmPendingSetupBadge => 'Firebase Push: Awaiting config';
+
+  @override
+  String get appGateClockWarningTitle => 'Device Clock Is Out of Sync';
+
+  @override
+  String appGateClockWarningBody(int minutes) {
+    return 'Detected a $minutes-minute difference between your phone clock and server time. Enable Automatic Date & Time in system settings so alarms ring on schedule.';
+  }
+
+  @override
+  String get appGateRecheckButton => 'Recheck Now';
+
+  @override
+  String get appGateContinueAnywayButton => 'Continue Anyway';
+
+  @override
+  String get appGateMaintenanceTitle => 'Scheduled Maintenance in Progress';
+
+  @override
+  String get appGateMaintenanceDefaultBody =>
+      'Tameni cloud services are undergoing brief maintenance. Local offline check-in alarms remain available.';
+
+  @override
+  String get appGateUpdateRequiredTitle => 'App Update Required';
+
+  @override
+  String appGateUpdateRequiredBody(String minVersion, String latestVersion) {
+    return 'Your app version is below the minimum supported version ($minVersion). Please update to $latestVersion for reliable sync and alerts.';
+  }
+
+  @override
+  String get appGateContinueOfflineButton => 'Continue Offline';
+
+  @override
+  String get appGateBiometricTitle => 'Caregiver Dashboard Protected';
+
+  @override
+  String get appGateBiometricBody =>
+      'Verify with Fingerprint or Face ID to protect alarm schedules and emergency contacts.';
+
+  @override
+  String get appGateBiometricReason =>
+      'Authenticate to open Tameni Caregiver Dashboard';
+
+  @override
+  String get appGateBiometricUnlockButton => 'Unlock with Biometrics';
+
+  @override
+  String get appGateBiometricFailedMsg =>
+      'Authentication was not verified. Please try again.';
+
+  @override
+  String get caregiverBiometricTitle => 'Biometric Protection (Caregiver Mode)';
+
+  @override
+  String get caregiverBiometricRule =>
+      'Protects schedules and emergency contacts with Fingerprint or Face ID while keeping Elder Mode immediately accessible.';
+
+  @override
+  String get caregiverBiometricSwitchLabel => 'Enable Biometric Lock';
+
+  @override
+  String get caregiverBiometricUnavailableNote =>
+      'Biometric authentication is not available or enrolled on this device.';
+
+  @override
+  String get caregiverBiometricEnabledMsg => 'Caregiver biometric lock enabled';
+
+  @override
+  String get caregiverBiometricDisabledMsg =>
+      'Caregiver biometric lock disabled';
 }

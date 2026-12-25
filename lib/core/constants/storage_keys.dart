@@ -49,4 +49,8 @@ abstract final class StorageKeys {
 
   /// Encrypted list of verified E.164 emergency contacts.
   static const String emergencyContacts = 'tameni.security.emergency_contacts';
+
+  /// Optional biometric lock flag protecting Caregiver Mode settings.
+  static const String biometricLockEnabled =
+      'tameni.security.biometric_lock_enabled';
 }

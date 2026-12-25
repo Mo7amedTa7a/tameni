@@ -166,5 +166,37 @@
   "caregiverContactTelegramLabel": "معرّف تيليجرام للمكالمة الصوتية المجانية (اختياري: @username)",
   "caregiverInvalidTelegramError": "يرجى كتابة معرّف تيليجرام صحيح مثل @username أو تركه فارغاً.",
   "caregiverFcmReadyBadge": "إشعارات Firebase: مفعّلة",
-  "caregiverFcmPendingSetupBadge": "إشعارات Firebase: بانتظار ملف الإعداد"
+  "caregiverFcmPendingSetupBadge": "إشعارات Firebase: بانتظار ملف الإعداد",
+
+  "appGateClockWarningTitle": "توقيت الهاتف غير مضبوط بدقة",
+  "appGateClockWarningBody": "تم رصد فرق قدره {minutes} دقيقة بين ساعة هاتفك والتوقيت الصحيح. يرجى تفعيل «التاريخ والوقت التلقائي» من إعدادات الهاتف لضمان رنين منبه الاطمئنان في موعده الدقيق.",
+  "@appGateClockWarningBody": {
+    "placeholders": {
+      "minutes": { "type": "int" }
+    }
+  },
+  "appGateRecheckButton": "إعادة الفحص الآن",
+  "appGateContinueAnywayButton": "المتابعة الآن",
+  "appGateMaintenanceTitle": "الخدمة في صيانة دورية مؤقتة",
+  "appGateMaintenanceDefaultBody": "نعمل حالياً على تحسين خدمة طمّني. يمكنك الاستمرار في استخدام منبه الاطمئنان المحلي بدون إنترنت.",
+  "appGateUpdateRequiredTitle": "يرجى تحديث تطبيق طمّني",
+  "appGateUpdateRequiredBody": "إصدارك الحالي قديم مقارنة بالحد الأدنى المطلوب ({minVersion}). يرجى التحديث إلى الإصدار {latestVersion} لضمان استمرار المزامنة والتنبيهات.",
+  "@appGateUpdateRequiredBody": {
+    "placeholders": {
+      "minVersion": { "type": "String" },
+      "latestVersion": { "type": "String" }
+    }
+  },
+  "appGateContinueOfflineButton": "المتابعة للوضع المحلي",
+  "appGateBiometricTitle": "لوحة المتابع محمية بالبصمة",
+  "appGateBiometricBody": "لضمان عدم تعديل المواعيد أو جهات الطوارئ بالخطأ، يرجى تأكيد هويتك بالبصمة أو الوجه للمتابعة.",
+  "appGateBiometricReason": "تأكيد الهوية لفتح لوحة المتابع في تطبيق طمّني",
+  "appGateBiometricUnlockButton": "فتح بالبصمة / Face ID",
+  "appGateBiometricFailedMsg": "لم يتم التحقق من الهوية. حاول مرة أخرى.",
+  "caregiverBiometricTitle": "القفل البيومتري للوحة المتابع",
+  "caregiverBiometricRule": "يحمي إعدادات المواعيد وجهات الطوارئ بالبصمة أو Face ID، بينما يظل وضع كبير السن مفتوحاً فوراً للطوارئ.",
+  "caregiverBiometricSwitchLabel": "تفعيل القفل بالبصمة / Face ID",
+  "caregiverBiometricUnavailableNote": "المصادقة الحيوية غير مفعّلة أو غير مدعومة على هذا الجهاز حالياً.",
+  "caregiverBiometricEnabledMsg": "تم تفعيل القفل البيومتري للوحة المتابع",
+  "caregiverBiometricDisabledMsg": "تم إيقاف القفل البيومتري للوحة المتابع"
 }

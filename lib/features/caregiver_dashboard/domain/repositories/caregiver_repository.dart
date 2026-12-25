@@ -49,6 +49,12 @@ abstract interface class CaregiverRepository {
     required DateTime now,
   });
 
+  Future<void> recordBiometricLockAudit({
+    required PairedSession? session,
+    required bool enabled,
+    required DateTime now,
+  });
+
   /// Returns `true` if emergency alert was recorded, or `false` if rate-limited.
   Future<bool> tryTriggerRateLimitedEmergencyAlert({
     required String cycleId,

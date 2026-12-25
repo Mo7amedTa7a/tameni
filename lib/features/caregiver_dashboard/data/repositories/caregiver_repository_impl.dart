@@ -185,6 +185,21 @@ class CaregiverRepositoryImpl implements CaregiverRepository {
   }
 
   @override
+  Future<void> recordBiometricLockAudit({
+    required PairedSession? session,
+    required bool enabled,
+    required DateTime now,
+  }) async {
+    final verified = PairingRbacGuard.requireVerifiedCaregiver(session);
+    await _appendAuditLog(
+      action: 'BIOMETRIC_LOCK_UPDATED',
+      actorId: verified.caregiverId,
+      timestamp: now.toUtc(),
+      summary: 'Caregiver biometric lock -> $enabled',
+    );
+  }
+
+  @override
   Future<bool> tryTriggerRateLimitedEmergencyAlert({
     required String cycleId,
     required DateTime now,

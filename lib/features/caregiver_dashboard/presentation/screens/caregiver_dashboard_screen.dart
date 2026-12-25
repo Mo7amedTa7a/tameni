@@ -7,6 +7,7 @@ import 'package:tameni/features/alarm_engine/domain/entities/alarm_time_slot.dar
 import 'package:tameni/features/alarm_engine/domain/entities/escalation_stage.dart';
 import 'package:tameni/features/alarm_engine/domain/exceptions/schedule_overlap_exception.dart';
 import 'package:tameni/features/alarm_engine/presentation/providers/alarm_engine_providers.dart';
+import 'package:tameni/features/app_gate/presentation/providers/app_gate_providers.dart';
 import 'package:tameni/features/caregiver_dashboard/domain/services/privacy_location_guard.dart';
 import 'package:tameni/features/caregiver_dashboard/presentation/providers/caregiver_providers.dart';
 import 'package:tameni/features/pairing/presentation/screens/pairing_screen.dart';
@@ -23,6 +24,8 @@ class CaregiverDashboardScreen extends ConsumerWidget {
     final semantics = theme.extension<TameniSemanticColors>()!;
     final dashAsync = ref.watch(caregiverDashboardProvider);
     final engineAsync = ref.watch(alarmEngineProvider);
+    final gateState =
+        ref.watch(appGateProvider).valueOrNull ?? const AppGateState.initial();
 
     return Scaffold(
       appBar: AppBar(
@@ -115,6 +118,29 @@ class CaregiverDashboardScreen extends ConsumerWidget {
                           ref
                               .read(caregiverDashboardProvider.notifier)
                               .setLocationConsent(value);
+                        },
+                      ),
+                      const SizedBox(height: AppDimensions.spaceMd),
+                      _BiometricSecurityCard(
+                        l10n: l10n,
+                        theme: theme,
+                        semantics: semantics,
+                        enabled: gateState.biometricLockEnabled,
+                        hardwareAvailable: gateState.biometricHardwareAvailable,
+                        onChanged: (value) async {
+                          await ref
+                              .read(caregiverDashboardProvider.notifier)
+                              .setBiometricLock(value);
+                          if (!context.mounted) return;
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                value
+                                    ? l10n.caregiverBiometricEnabledMsg
+                                    : l10n.caregiverBiometricDisabledMsg,
+                              ),
+                            ),
+                          );
                         },
                       ),
                       const SizedBox(height: AppDimensions.spaceMd),
@@ -707,6 +733,73 @@ class _PrivacyLocationCard extends StatelessWidget {
                 ),
               ],
             ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _BiometricSecurityCard extends StatelessWidget {
+  const _BiometricSecurityCard({
+    required this.l10n,
+    required this.theme,
+    required this.semantics,
+    required this.enabled,
+    required this.hardwareAvailable,
+    required this.onChanged,
+  });
+
+  final AppLocalizations l10n;
+  final ThemeData theme;
+  final TameniSemanticColors semantics;
+  final bool enabled;
+  final bool hardwareAvailable;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      child: Padding(
+        padding: AppDimensions.caregiverCardPadding,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Row(
+              children: <Widget>[
+                Icon(
+                  Icons.fingerprint_rounded,
+                  color: enabled ? semantics.safe : semantics.warning,
+                ),
+                const SizedBox(width: AppDimensions.spaceSm),
+                Expanded(
+                  child: Text(
+                    l10n.caregiverBiometricTitle,
+                    style: theme.textTheme.titleLarge,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppDimensions.spaceXs),
+            Text(
+              l10n.caregiverBiometricRule,
+              style: theme.textTheme.bodyMedium,
+            ),
+            const SizedBox(height: AppDimensions.spaceSm),
+            SwitchListTile(
+              key: const Key('caregiver_biometric_lock_switch'),
+              contentPadding: EdgeInsetsDirectional.zero,
+              title: Text(l10n.caregiverBiometricSwitchLabel),
+              value: enabled,
+              onChanged: hardwareAvailable || enabled ? onChanged : null,
+            ),
+            if (!hardwareAvailable)
+              Text(
+                l10n.caregiverBiometricUnavailableNote,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: semantics.warningTextDark,
+                ),
+              ),
           ],
         ),
       ),

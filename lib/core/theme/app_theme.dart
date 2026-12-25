@@ -308,6 +308,45 @@ abstract final class AppTheme {
           ),
         ),
       ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          backgroundColor: AppColors.primarySafe,
+          foregroundColor: AppColors.onPrimarySafe,
+          minimumSize: const Size(
+            AppDimensions.caregiverMinTouchTarget,
+            AppDimensions.caregiverMinTouchTarget,
+          ),
+          padding: const EdgeInsetsDirectional.symmetric(
+            horizontal: AppDimensions.spaceLg,
+            vertical: AppDimensions.spaceMd,
+          ),
+          textStyle: textTheme.labelLarge,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppDimensions.radiusSm),
+          ),
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: AppColors.primaryText,
+          minimumSize: const Size(
+            AppDimensions.caregiverMinTouchTarget,
+            AppDimensions.caregiverMinTouchTarget,
+          ),
+          padding: const EdgeInsetsDirectional.symmetric(
+            horizontal: AppDimensions.spaceLg,
+            vertical: AppDimensions.spaceMd,
+          ),
+          textStyle: textTheme.labelLarge,
+          side: const BorderSide(
+            color: AppColors.cardBorder,
+            width: AppDimensions.borderSubtle,
+          ),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppDimensions.radiusSm),
+          ),
+        ),
+      ),
     );
   }
 }

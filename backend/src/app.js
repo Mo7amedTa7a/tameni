@@ -77,6 +77,27 @@ function createApp() {
     res.status(200).json({ status: 'ok', service: 'tameni-backend' });
   });
 
+  app.get('/api/v1/ping', (req, res) => {
+    const now = new Date();
+    res.status(200).json({
+      status: 'ok',
+      serverTimeUtc: now.toISOString(),
+      epochMs: now.getTime(),
+    });
+  });
+
+  app.get('/api/v1/app-info', (req, res) => {
+    const env = getEnv();
+    res.status(200).json({
+      status: 'ok',
+      maintenanceMode: env.maintenanceMode,
+      maintenanceMessage: env.maintenanceMessage,
+      minSupportedVersion: env.minSupportedVersion,
+      latestAppVersion: env.latestAppVersion,
+      serverTimeUtc: new Date().toISOString(),
+    });
+  });
+
   app.use('/api/v1', ensureDatabaseConnected);
   app.use('/api/v1/auth', authRoutes);
   app.use('/api/v1/pairing', pairingRoutes);
